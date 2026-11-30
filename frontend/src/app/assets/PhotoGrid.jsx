@@ -19,11 +19,11 @@ export default function PhotoGrid({
         <Image
           src={AssetService.getAssetImageUrl(documentId)}
           alt={`${altPrefix} thumbnail`}
-          width={48}
-          height={48}
+          width={96}
+          height={80}
           unoptimized
           loading="lazy"
-          className="h-12 w-12 rounded-md border border-slate-300 bg-slate-50 object-cover dark:border-slate-600 dark:bg-slate-900"
+          className="h-20 w-24 rounded-md border border-slate-300 bg-slate-50 object-cover dark:border-slate-600 dark:bg-slate-900"
         />
       );
     }
@@ -60,11 +60,11 @@ export default function PhotoGrid({
       <Image
         src={AssetService.getPhotoUrl(cover.thumbFileId)}
         alt={`${altPrefix} thumbnail`}
-        width={48}
-        height={48}
+        width={96}
+        height={80}
         unoptimized
         loading="lazy"
-        className="h-12 w-12 rounded-md border border-slate-300 bg-slate-50 object-cover dark:border-slate-600 dark:bg-slate-900"
+        className="h-20 w-24 rounded-md border border-slate-300 bg-slate-50 object-cover dark:border-slate-600 dark:bg-slate-900"
       />
     );
   }
