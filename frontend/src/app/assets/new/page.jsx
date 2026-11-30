@@ -537,7 +537,7 @@ export default function NewAssetPage() {
         setOpen((p) => ({ ...p, core_details: true }));
       } else {
         setFormError(
-          'The asset could not be saved. Your entries are still here. Check your connection and try again.'
+          `The asset could not be saved: ${err?.message || 'check your connection and try again.'} Your entries are still here.`
         );
       }
       setAttempt((n) => n + 1);
