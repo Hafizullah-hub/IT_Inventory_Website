@@ -49,6 +49,7 @@ export default function SettingsPage() {
   // Backup states
   const [backingUpJson, setBackingUpJson] = useState(false);
   const [backingUpCsv, setBackingUpCsv] = useState(false);
+  const [backingUpExcel, setBackingUpExcel] = useState(false);
 
   const checkSystemHealth = useCallback(async () => {
     setDiag((prev) => ({ ...prev, checking: true, error: '' }));
@@ -177,17 +178,8 @@ export default function SettingsPage() {
         return;
       }
 
-      const headers = [
-        'Document ID', 'Asset No', 'Serial Number', 'Asset Type', 'Manufacturer', 'Model',
-        'Computer Name', 'Active Directory Status', 'Storage Box Location', 'Assigned User',
-        'Department', 'Company', 'Physical Location', 'Last Used Date', 'Processor', 'RAM',
-        'Storage Drive', 'Additional Hardware', 'OS Name', 'OS Architecture', 'OS Product Key',
-        'Microsoft Office Version', 'Office License Key', 'Antivirus Name', 'Antivirus Product Key',
-        'Antivirus Start Date', 'Antivirus Expiry Date', 'Antivirus Last Update',
-        'Other Installed Software', 'Supplier / Vendor', 'CAPEX Number', 'Purchase Order No',
-        'Purchase Order Date', 'Invoice Number', 'Purchase Amount (RM)', 'Warranty Status',
-        'Primary Remark', 'Secondary Remark', 'Physical File Sequence',
-      ];
+      const { ASSET_EXPORT_HEADERS, getAssetExportValues } =
+        await import('../../services/assetExportFields');
 
       const escapeCsv = (val) => {
         if (val === null || val === undefined) return '""';
@@ -195,27 +187,8 @@ export default function SettingsPage() {
       };
 
       const csvLines = [
-        headers.map(escapeCsv).join(','),
-        ...rows.map((a) =>
-          [
-            a.documentId, a.core_details?.asset_no, a.core_details?.serial, a.core_details?.type,
-            a.core_details?.manufacturer, a.core_details?.model, a.core_details?.comp_name,
-            a.core_details?.ad, a.core_details?.box_locate, a.assignment?.user, a.assignment?.dept,
-            a.assignment?.company, a.assignment?.location, a.assignment?.last_use,
-            a.hardware?.processor, a.hardware?.ram, a.hardware?.hardisk,
-            a.hardware?.additional_hardware, a.software?.os?.name, a.software?.os?.bit,
-            a.software?.os?.product_key, a.software?.office?.version,
-            a.software?.office?.licence_key, a.software?.antivirus?.name,
-            a.software?.antivirus?.product_key, a.software?.antivirus?.start_date,
-            a.software?.antivirus?.expiry_date, a.software?.antivirus?.last_update,
-            a.software?.other_app, a.procurement?.supplier, a.procurement?.capex_no,
-            a.procurement?.po_no, a.procurement?.po_date, a.procurement?.invoice_no,
-            a.procurement?.amount ?? 0, a.procurement?.warranty, a.metadata?.remark1,
-            a.metadata?.remark2, a.metadata?.file_seq,
-          ]
-            .map(escapeCsv)
-            .join(',')
-        ),
+        ASSET_EXPORT_HEADERS.map(escapeCsv).join(','),
+        ...rows.map((asset) => getAssetExportValues(asset).map(escapeCsv).join(',')),
       ];
 
       const blob = new Blob(['\uFEFF' + csvLines.join('\n')], {
@@ -234,6 +207,25 @@ export default function SettingsPage() {
       alert('CSV export failed: ' + err.message);
     } finally {
       setBackingUpCsv(false);
+    }
+  };
+
+  const handleDownloadMasterExcel = async () => {
+    try {
+      setBackingUpExcel(true);
+      const res = await AssetService.getAssets({ page: 1, limit: 2000 });
+      const rows = res.data || [];
+      if (!rows.length) {
+        alert('No records found to export.');
+        return;
+      }
+
+      const { downloadAssetsExcel } = await import('../../services/downloadAssetsExcel');
+      await downloadAssetsExcel(rows, 'IT_Inventory_Master');
+    } catch (err) {
+      alert('Excel export failed: ' + err.message);
+    } finally {
+      setBackingUpExcel(false);
     }
   };
 
@@ -539,7 +531,18 @@ export default function SettingsPage() {
             disabled={backingUpCsv}
             className="px-4 py-2.5 rounded-lg text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white disabled:opacity-50 transition cursor-pointer shadow-xs"
           >
-            {backingUpCsv ? 'Generating Master CSV...' : 'Download Master Excel Inventory (.csv)'}
+            {backingUpCsv ? 'Generating Master CSV...' : 'Download Master CSV Backup (.csv)'}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleDownloadMasterExcel}
+            disabled={backingUpExcel}
+            className="px-4 py-2.5 rounded-lg text-xs font-bold bg-blue-700 hover:bg-blue-800 text-white disabled:opacity-50 transition cursor-pointer shadow-xs"
+          >
+            {backingUpExcel
+              ? 'Generating Excel with photos...'
+              : 'Download Master Excel Inventory (.xlsx)'}
           </button>
         </div>
       </div>

@@ -57,10 +57,11 @@ export default function DashboardPage() {
   // Rows Per Page Control Above the List
   const [limit, setLimit] = useState(10);
 
-  // Analytics, Help Guide & CSV Export UI states
+  // Analytics, Help Guide & Export UI states
   const [showAnalytics, setShowAnalytics] = useState(true);
   const [showAiHelp, setShowAiHelp] = useState(false);
   const [exportingCsv, setExportingCsv] = useState(false);
+  const [exportingExcel, setExportingExcel] = useState(false);
 
   // Cache & Refs
   const overallCacheRef = useRef(null);
@@ -271,23 +272,26 @@ export default function DashboardPage() {
     }
   };
 
+  const getRowsToExport = async () => {
+    if (!isAiFiltered && pagination.total > assets.length) {
+      const fullRes = await AssetService.getAssets({
+        page: 1,
+        limit: 1000,
+        search,
+        dept,
+        type,
+      });
+      return fullRes.data || assets;
+    }
+    return assets;
+  };
+
   // Load CSV generation only when the user requests an export.
   const handleExportCsv = async () => {
     try {
       setExportingCsv(true);
       setActionError('');
-      let rowsToExport = assets;
-
-      if (!isAiFiltered && pagination.total > assets.length) {
-        const fullRes = await AssetService.getAssets({
-          page: 1,
-          limit: 1000,
-          search,
-          dept,
-          type,
-        });
-        rowsToExport = fullRes.data || assets;
-      }
+      const rowsToExport = await getRowsToExport();
 
       if (!rowsToExport.length) {
         alert('No assets to export.');
@@ -300,6 +304,29 @@ export default function DashboardPage() {
       setActionError('Failed to export CSV: ' + err.message);
     } finally {
       setExportingCsv(false);
+    }
+  };
+
+  const handleExportExcel = async () => {
+    try {
+      setExportingExcel(true);
+      setActionError('');
+      const rowsToExport = await getRowsToExport();
+
+      if (!rowsToExport.length) {
+        alert('No assets to export.');
+        return;
+      }
+
+      const { downloadAssetsExcel } = await import('../services/downloadAssetsExcel');
+      await downloadAssetsExcel(
+        rowsToExport,
+        hasActiveFilter ? 'IT_Inventory_Filtered' : 'IT_Inventory_Full'
+      );
+    } catch (err) {
+      setActionError('Failed to export Excel: ' + err.message);
+    } finally {
+      setExportingExcel(false);
     }
   };
 
@@ -703,12 +730,22 @@ export default function DashboardPage() {
           <button
             type="button"
             onClick={handleExportCsv}
-            disabled={exportingCsv || pagination.total === 0}
+            disabled={exportingCsv || exportingExcel || pagination.total === 0}
             className="px-4 py-1.5 rounded-lg text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white disabled:opacity-50 transition cursor-pointer shadow-xs"
           >
             {exportingCsv
-              ? 'Preparing Excel CSV...'
-              : `Export to CSV / Excel (${pagination.total})`}
+              ? 'Preparing CSV...'
+              : `Export CSV (${pagination.total})`}
+          </button>
+          <button
+            type="button"
+            onClick={handleExportExcel}
+            disabled={exportingCsv || exportingExcel || pagination.total === 0}
+            className="px-4 py-1.5 rounded-lg text-xs font-bold bg-blue-700 hover:bg-blue-800 text-white disabled:opacity-50 transition cursor-pointer shadow-xs"
+          >
+            {exportingExcel
+              ? 'Preparing Excel with photos...'
+              : `Export Excel with photos (${pagination.total})`}
           </button>
         </div>
         {actionError && (
