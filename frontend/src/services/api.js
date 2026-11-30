@@ -1,8 +1,5 @@
 // frontend/src/services/api.js
-const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000')
-  .trim()
-  .replace(/\/+$/, '')
-  .replace(/\/api(?:\/assets)?$/i, '');
+const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/+$/, '');
 const API_BASE = `${API_ORIGIN}/api/assets`;
 const JPEG_OPTIMIZE_THRESHOLD = 1024 * 1024;
 const JPEG_MAX_DIMENSION = 1920;
@@ -89,42 +86,13 @@ export const AssetService = {
   },
 
   async createAsset(payload) {
-    let res;
-    try {
-      res = await fetch(API_BASE, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-    } catch (error) {
-      throw new Error(
-        `Cannot reach the asset API at ${API_BASE}. Check NEXT_PUBLIC_API_URL and the backend service. ${error.message}`
-      );
-    }
-
-    const responseText = await res.text();
-    let data = {};
-    try {
-      data = JSON.parse(responseText);
-    } catch {
-      const detail = responseText
-        .replace(/<[^>]*>/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .slice(0, 240);
-      data = detail ? { message: detail } : {};
-    }
-    if (!res.ok) {
-      const detail = data.message || data.error || 'No response details were returned.';
-      throw new Error(
-        `Asset API returned HTTP ${res.status} (${res.statusText}): ${detail}`
-      );
-    }
-    if (!data || typeof data !== 'object' || !data.data?._id) {
-      throw new Error(
-        `Asset API returned an unexpected response (HTTP ${res.status}). Check the backend route and deployment.`
-      );
-    }
+    const res = await fetch(API_BASE, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.message || 'Failed to create asset');
     return data;
   },
 
