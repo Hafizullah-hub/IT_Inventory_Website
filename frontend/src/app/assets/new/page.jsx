@@ -3,9 +3,12 @@
 
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { AssetService } from '../../../services/api';
 import PhotoUploader from '../PhotoUploader';
+
+const ConfirmDialog = dynamic(() => import('../ConfirmDialog'));
 
 /* ------------------------------------------------------------------ */
 /* Constants                                                           */
@@ -298,51 +301,6 @@ function Section({ section, open, onToggle, errorCount, children }) {
         {children}
       </div>
     </section>
-  );
-}
-
-function ConfirmDialog({ title, body, confirmLabel, cancelLabel, onConfirm, onCancel }) {
-  const cancelRef = useRef(null);
-  const onCancelRef = useRef(onCancel);
-  onCancelRef.current = onCancel;
-
-  useEffect(() => {
-    cancelRef.current?.focus();
-    const onKey = (e) => e.key === 'Escape' && onCancelRef.current();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="confirm-title"
-        aria-describedby="confirm-body"
-        className="w-full max-w-md rounded-xl bg-white dark:bg-slate-800 p-6 shadow-xl border border-slate-300 dark:border-slate-700"
-      >
-        <h2 id="confirm-title" className="text-lg font-bold text-slate-900 dark:text-white">{title}</h2>
-        <p id="confirm-body" className="mt-2 text-sm text-slate-700 dark:text-slate-300">{body}</p>
-        <div className="mt-6 flex flex-wrap justify-end gap-3">
-          <button
-            ref={cancelRef}
-            type="button"
-            onClick={onCancel}
-            className={`${btnBase} bg-blue-600 text-white hover:bg-blue-700`}
-          >
-            {cancelLabel}
-          </button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            className={`${btnBase} border border-red-600 text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-slate-700`}
-          >
-            {confirmLabel}
-          </button>
-        </div>
-      </div>
-    </div>
   );
 }
 

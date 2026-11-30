@@ -16,7 +16,7 @@ export default function VisualAnalytics({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-      <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-xs border border-slate-300 dark:border-slate-700">
+      <div className="min-h-96 bg-white dark:bg-slate-800 p-5 rounded-xl shadow-xs border border-slate-300 dark:border-slate-700">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300">
             Spend by Department
@@ -67,7 +67,7 @@ export default function VisualAnalytics({
         </div>
       </div>
 
-      <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-xs border border-slate-300 dark:border-slate-700">
+      <div className="min-h-96 bg-white dark:bg-slate-800 p-5 rounded-xl shadow-xs border border-slate-300 dark:border-slate-700">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300">
             Assets by Brand
@@ -113,7 +113,7 @@ export default function VisualAnalytics({
         </div>
       </div>
 
-      <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-xs border border-slate-300 dark:border-slate-700">
+      <div className="min-h-96 bg-white dark:bg-slate-800 p-5 rounded-xl shadow-xs border border-slate-300 dark:border-slate-700">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300">
             Device Categories

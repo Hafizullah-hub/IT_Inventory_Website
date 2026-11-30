@@ -7,19 +7,35 @@ import dynamic from 'next/dynamic';
 import { AssetService } from '../services/api';
 import PhotoGrid from './assets/PhotoGrid';
 
-const VisualAnalytics = dynamic(() => import('./assets/VisualAnalytics'), {
-  loading: () => (
+function VisualAnalyticsSkeleton() {
+  return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4" role="status" aria-busy="true">
-      {Array.from({ length: 3 }, (_, index) => (
+      {Array.from({ length: 3 }, (_, cardIndex) => (
         <div
-          key={index}
+          key={cardIndex}
           aria-hidden="true"
-          className="min-h-64 rounded-xl border border-slate-300 bg-white dark:border-slate-700 dark:bg-slate-800"
-        />
+          className="min-h-96 space-y-4 rounded-xl border border-slate-300 bg-white p-5 dark:border-slate-700 dark:bg-slate-800"
+        >
+          <div className="h-4 w-2/5 rounded bg-slate-200 dark:bg-slate-700" />
+          {Array.from({ length: 8 }, (_, rowIndex) => (
+            <div key={rowIndex}>
+              <div
+                className={`h-3 rounded bg-slate-200 dark:bg-slate-700 ${
+                  rowIndex % 2 ? 'w-2/3' : 'w-1/2'
+                }`}
+              />
+              <div className="mt-2 h-2 rounded bg-slate-100 dark:bg-slate-700/70" />
+            </div>
+          ))}
+        </div>
       ))}
       <span className="sr-only">Loading visual analytics...</span>
     </div>
-  ),
+  );
+}
+
+const VisualAnalytics = dynamic(() => import('./assets/VisualAnalytics'), {
+  loading: () => <VisualAnalyticsSkeleton />,
 });
 
 export default function DashboardPage() {
@@ -255,7 +271,7 @@ export default function DashboardPage() {
     }
   };
 
-  // Export Matching Assets (All 38 Fields) to CSV / Excel
+  // Load CSV generation only when the user requests an export.
   const handleExportCsv = async () => {
     try {
       setExportingCsv(true);
@@ -278,65 +294,8 @@ export default function DashboardPage() {
         return;
       }
 
-      const headers = [
-        'Document ID', 'Asset No', 'Serial Number', 'Asset Type', 'Manufacturer', 'Model',
-        'Computer Name', 'Active Directory Status', 'Storage Box Location', 'Assigned User',
-        'Department', 'Company', 'Physical Location', 'Last Used Date', 'Processor', 'RAM',
-        'Storage Drive', 'Additional Hardware', 'OS Name', 'OS Architecture', 'OS Product Key',
-        'Microsoft Office Version', 'Office License Key', 'Antivirus Name', 'Antivirus Product Key',
-        'Antivirus Start Date', 'Antivirus Expiry Date', 'Antivirus Last Update',
-        'Other Installed Software', 'Supplier / Vendor', 'CAPEX Number', 'Purchase Order No',
-        'Purchase Order Date', 'Invoice Number', 'Purchase Amount (RM)', 'Warranty Status',
-        'Primary Remark', 'Secondary Remark', 'Physical File Sequence',
-      ];
-
-      const escapeCsv = (val) => {
-        if (val === null || val === undefined) return '""';
-        const str = String(val).replace(/"/g, '""');
-        return `"${str}"`;
-      };
-
-      const csvLines = [
-        headers.map(escapeCsv).join(','),
-        ...rowsToExport.map((a) =>
-          [
-            a.documentId, a.core_details?.asset_no, a.core_details?.serial, a.core_details?.type,
-            a.core_details?.manufacturer, a.core_details?.model, a.core_details?.comp_name,
-            a.core_details?.ad, a.core_details?.box_locate, a.assignment?.user, a.assignment?.dept,
-            a.assignment?.company, a.assignment?.location, a.assignment?.last_use,
-            a.hardware?.processor, a.hardware?.ram, a.hardware?.hardisk,
-            a.hardware?.additional_hardware, a.software?.os?.name, a.software?.os?.bit,
-            a.software?.os?.product_key, a.software?.office?.version,
-            a.software?.office?.licence_key, a.software?.antivirus?.name,
-            a.software?.antivirus?.product_key, a.software?.antivirus?.start_date,
-            a.software?.antivirus?.expiry_date, a.software?.antivirus?.last_update,
-            a.software?.other_app, a.procurement?.supplier, a.procurement?.capex_no,
-            a.procurement?.po_no, a.procurement?.po_date, a.procurement?.invoice_no,
-            a.procurement?.amount ?? 0, a.procurement?.warranty, a.metadata?.remark1,
-            a.metadata?.remark2, a.metadata?.file_seq,
-          ]
-            .map(escapeCsv)
-            .join(',')
-        ),
-      ];
-
-      const blob = new Blob(['\uFEFF' + csvLines.join('\n')], {
-        type: 'text/csv;charset=utf-8;',
-      });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      const dateStr = new Date().toISOString().slice(0, 10);
-      link.href = url;
-      link.setAttribute(
-        'download',
-        hasActiveFilter
-          ? `IT_Inventory_Filtered_${rowsToExport.length}_Assets_${dateStr}.csv`
-          : `IT_Inventory_Full_${rowsToExport.length}_Assets_${dateStr}.csv`
-      );
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
+      const { downloadAssetsCsv } = await import('../services/downloadAssetsCsv');
+      downloadAssetsCsv(rowsToExport, hasActiveFilter);
     } catch (err) {
       setActionError('Failed to export CSV: ' + err.message);
     } finally {
@@ -549,7 +508,8 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {showAnalytics && overallStats.totalAssets > 0 && (
+      {showAnalytics && initialLoading && <VisualAnalyticsSkeleton />}
+      {showAnalytics && !initialLoading && overallStats.totalAssets > 0 && (
         <VisualAnalytics
           overallStats={overallStats}
           dept={dept}
@@ -561,7 +521,7 @@ export default function DashboardPage() {
           formatCurrency={formatCurrency}
         />
       )}
-      {showAnalytics && overallStats.totalAssets === 0 && (
+      {showAnalytics && !initialLoading && overallStats.totalAssets === 0 && (
         <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-xs border border-slate-300 dark:border-slate-700">
           <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300">
             Visual Analytics
@@ -570,11 +530,9 @@ export default function DashboardPage() {
             className="mt-2 text-sm font-medium text-slate-600 dark:text-slate-400"
             role={inventoryError ? 'alert' : 'status'}
           >
-            {initialLoading
-              ? 'Loading inventory analytics...'
-              : inventoryError
-                ? `Analytics are unavailable because inventory data could not be loaded: ${inventoryError} Check that NEXT_PUBLIC_API_URL is configured for the deployed frontend.`
-                : 'No inventory assets are available yet. Add assets to see the analytics breakdown.'}
+            {inventoryError
+              ? `Analytics are unavailable because inventory data could not be loaded: ${inventoryError} Check that NEXT_PUBLIC_API_URL is configured for the deployed frontend.`
+              : 'No inventory assets are available yet. Add assets to see the analytics breakdown.'}
           </p>
         </div>
       )}

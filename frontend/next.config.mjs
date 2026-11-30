@@ -1,4 +1,10 @@
+import bundleAnalyzer from '@next/bundle-analyzer';
+
 /** @type {import('next').NextConfig} */
+const withBundleAnalyzer = bundleAnalyzer({
+  enabled: process.env.ANALYZE === 'true',
+  openAnalyzer: false,
+});
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
 const apiOrigin = apiUrl.startsWith('/') ? "'self'" : new URL(apiUrl).origin;
 const contentSecurityPolicy = [
@@ -13,8 +19,27 @@ const contentSecurityPolicy = [
   `connect-src 'self' ${apiOrigin}`,
   "font-src 'self' data:",
 ].join('; ');
+const imageRemotePatterns = [
+  {
+    protocol: 'https',
+    hostname: 'it-inventory-website.onrender.com',
+    pathname: '/api/**',
+  },
+];
+
+if (process.env.NODE_ENV !== 'production') {
+  imageRemotePatterns.push({
+    protocol: 'http',
+    hostname: 'localhost',
+    port: '5000',
+    pathname: '/api/**',
+  });
+}
 
 const nextConfig = {
+  images: {
+    remotePatterns: imageRemotePatterns,
+  },
   async headers() {
     if (process.env.NODE_ENV !== 'production') return [];
     return [
@@ -50,4 +75,4 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+export default withBundleAnalyzer(nextConfig);
