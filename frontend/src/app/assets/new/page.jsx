@@ -45,7 +45,7 @@ const createInitialState = (defaults = {}) => ({
   core_details: {
     asset_no: '',
     serial: '',
-    type: 'Laptop',
+    type: '',
     manufacturer: '',
     model: '',
     comp_name: '',
@@ -54,7 +54,7 @@ const createInitialState = (defaults = {}) => ({
   },
   assignment: {
     user: '',
-    dept: 'IT',
+    dept: '',
     company: defaults.company ?? 'TechCorp Malaysia Sdn Bhd',
     location: '',
     last_use: '',
@@ -186,7 +186,7 @@ function Field({
     const optionsId = `${id}-options`;
     control = (
       <>
-        <input {...common} type="text" list={optionsId} className={cls} />
+        <input {...common} type="text" list={optionsId} placeholder={placeholder} className={cls} />
         <datalist id={optionsId}>
           {options.map((option) => (
             <option key={option} value={option} />
@@ -698,7 +698,8 @@ export default function NewAssetPage() {
               placeholder="e.g. IT-LAP-2026-051"/>
             <Field {...f('core_details.serial')} label="Serial number" placeholder="e.g. 5CG26051X3M"
               />
-            <Field {...f('core_details.type')} label="Asset type" type="select" options={ASSET_TYPES} />
+            <Field {...f('core_details.type')} label="Asset type" type="select" options={ASSET_TYPES}
+              placeholder="Select asset type" />
             <Field {...f('core_details.manufacturer')} label="Manufacturer" list="brand-options" placeholder="e.g. HP, Dell, Lenovo" />
             <Field {...f('core_details.model')} label="Model" placeholder="e.g. EliteBook 840 G10" />
             <Field {...f('core_details.comp_name')} label="Computer name" placeholder="e.g. MY-IT-LAP051" />
@@ -718,7 +719,8 @@ export default function NewAssetPage() {
         <Section section={SECTIONS[1]} open={!!open.assignment} onToggle={() => toggleSection('assignment')} errorCount={errorCountFor('assignment')}>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <Field {...f('assignment.user')} label="Assigned user" placeholder="Full name, or 'Unassigned'" />
-            <Field {...f('assignment.dept')} label="Department" type="select" options={DEPARTMENTS} />
+            <Field {...f('assignment.dept')} label="Department" type="select" options={DEPARTMENTS}
+              placeholder="Select department" />
             <Field {...f('assignment.company')} label="Company" placeholder="Company name" />
             <Field {...f('assignment.location')} span="md:col-span-2" label="Physical location"
               placeholder="e.g. Level 12, Menara Cyberjaya" />
