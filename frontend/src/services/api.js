@@ -1,5 +1,8 @@
 // frontend/src/services/api.js
-const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/+$/, '');
+const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000')
+  .trim()
+  .replace(/\/+$/, '')
+  .replace(/\/api(?:\/assets)?$/i, '');
 const API_BASE = `${API_ORIGIN}/api/assets`;
 const JPEG_OPTIMIZE_THRESHOLD = 1024 * 1024;
 const JPEG_MAX_DIMENSION = 1920;
