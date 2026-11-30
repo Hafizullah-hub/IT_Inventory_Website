@@ -16,7 +16,6 @@ const PhotoUploader = forwardRef(function PhotoUploader(
   const [queue, setQueue] = useState([]);
   const [announcement, setAnnouncement] = useState('');
   const browseRef = useRef(null);
-  const cameraRef = useRef(null);
   const queueRef = useRef([]);
   const uploadChainRef = useRef(Promise.resolve());
   const objectUrlsRef = useRef(new Set());
@@ -206,17 +205,6 @@ const PhotoUploader = forwardRef(function PhotoUploader(
           >
             Browse files
           </button>
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={(event) => {
-              event.stopPropagation();
-              cameraRef.current?.click();
-            }}
-            className="min-h-10 rounded-lg border border-slate-400 px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-50 dark:border-slate-600 dark:text-slate-100 dark:hover:bg-slate-700"
-          >
-            Take photo
-          </button>
         </div>
         <input
           ref={browseRef}
@@ -230,19 +218,6 @@ const PhotoUploader = forwardRef(function PhotoUploader(
             event.target.value = '';
           }}
           aria-label="Browse for asset photos"
-        />
-        <input
-          ref={cameraRef}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          className="sr-only"
-          disabled={disabled}
-          onChange={(event) => {
-            addFiles(event.target.files);
-            event.target.value = '';
-          }}
-          aria-label="Take an asset photo"
         />
       </div>
 
