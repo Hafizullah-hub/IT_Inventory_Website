@@ -13,7 +13,31 @@ export default function PhotoGrid({
   busy = false,
 }) {
   if (!photos.length) {
-    if (!legacyImageId || !documentId) return null;
+    if (!legacyImageId || !documentId) {
+      if (variant !== 'list') return null;
+      return (
+        <div
+          role="img"
+          aria-label="No image available"
+          title="No image available"
+          className="flex h-20 w-24 items-center justify-center rounded-md border border-dashed border-slate-400 bg-slate-100 text-slate-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-400"
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            className="h-8 w-8"
+          >
+            <rect x="3" y="4" width="18" height="16" rx="2" />
+            <circle cx="8.5" cy="9" r="1.5" />
+            <path d="m21 15-5-5L5 20m3-1 4-4" />
+            <path d="m3 3 18 18" />
+          </svg>
+        </div>
+      );
+    }
     if (variant === 'list') {
       return (
         <Image
