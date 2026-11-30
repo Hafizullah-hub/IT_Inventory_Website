@@ -18,15 +18,22 @@ cd ../frontend
 npm install
 ```
 
-Create `backend/.env` with the backend configuration:
+Create `backend/.env` from `backend/.env.example`:
 
 ```env
 PORT=5000
 MONGODB_URI=your-mongodb-connection-string
+FRONTEND_URL=http://localhost:3000
 GEMINI_API_KEY=your-gemini-api-key
 ```
 
-Keep `.env` files local; they are ignored by Git. The frontend calls the relative `/api` path, which Next.js proxies to the backend. Locally, the proxy defaults to `http://localhost:5000`.
+Create `frontend/.env.local` from `frontend/.env.example`:
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:5000
+```
+
+Keep `.env` files local; they are ignored by Git. Browser API calls and photo uploads go directly to the backend; do not proxy uploads through Next.js.
 
 Run the backend and frontend in separate terminals:
 
@@ -50,13 +57,14 @@ Deploy the backend and frontend as separate services from this repository:
 - Build Command: `npm install`
 - Start Command: `npm start`
 - Set `MONGODB_URI` to the MongoDB Atlas connection string.
-- Set `FRONTEND_URL` to the deployed Vercel site origin, such as `https://your-project.vercel.app`.
+- Set `FRONTEND_URL` to the deployed Vercel site origin, such as `https://your-project.vercel.app`. Vercel preview subdomains are also allowed.
 - Set `GEMINI_API_KEY` if AI search is needed. Render supplies `PORT` automatically.
 
 ### Vercel (frontend)
 
 - Root Directory: `frontend`
-- Set `BACKEND_URL` to the Render service origin, such as `https://your-service.onrender.com` (no trailing slash or `/api`).
-- No `NEXT_PUBLIC_API_URL` is needed; browser API requests use `/api` and are proxied by Next.js.
+- Set `NEXT_PUBLIC_API_URL` to the Render service origin, such as `https://your-service.onrender.com` (no trailing slash or `/api`).
 
-Vercel preview subdomains ending in `.vercel.app` are also accepted by the backend CORS configuration.
+Photos are limited to five per asset and 5 MB per file. The backend checks file signatures, converts uploads to WEBP, and stores full-size and thumbnail images in MongoDB GridFS.
+
+Run the backend tests with `cd backend && npm test`.

@@ -1,6 +1,18 @@
 // backend/src/models/Asset.js
 const mongoose = require('mongoose');
 
+const PhotoSchema = new mongoose.Schema(
+  {
+    fileId: { type: mongoose.Schema.Types.ObjectId, required: true },
+    thumbFileId: { type: mongoose.Schema.Types.ObjectId, required: true },
+    filename: { type: String, required: true },
+    contentType: { type: String, enum: ['image/webp'], default: 'image/webp' },
+    isPrimary: { type: Boolean, default: false },
+    uploadedAt: { type: Date, default: Date.now },
+  },
+  { _id: false }
+);
+
 const AssetSchema = new mongoose.Schema(
   {
     // Internal record ID; asset numbers are optional business identifiers.
@@ -12,6 +24,7 @@ const AssetSchema = new mongoose.Schema(
       index: true,
     },
     imageId: { type: mongoose.Schema.Types.ObjectId, default: null },
+    photos: { type: [PhotoSchema], default: [] },
     core_details: {
       asset_no: { type: String, default: '', trim: true },
       serial: { type: String, default: '' },

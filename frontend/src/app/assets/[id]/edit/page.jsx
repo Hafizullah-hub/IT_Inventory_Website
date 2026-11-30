@@ -3,7 +3,8 @@
 import { useState, useEffect, useRef, Suspense } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { AssetService } from '../../../../services/api';
-import AssetPhotoField from '../../AssetPhotoField';
+import PhotoUploader from '../../PhotoUploader';
+import PhotoGrid from '../../PhotoGrid';
 
 const ASSET_TYPES = ['Laptop', 'Desktop', 'Server', 'Monitor'];
 const DEPARTMENTS = ['IT', 'Finance', 'HR', 'Operations'];
@@ -72,12 +73,10 @@ function EditAssetContent() {
   const [loadError, setLoadError] = useState('');
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
-  const [selectedPhoto, setSelectedPhoto] = useState(null);
-  const [hasPhoto, setHasPhoto] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoQueueCount, setPhotoQueueCount] = useState(0);
   const [photoError, setPhotoError] = useState('');
   const [photoMessage, setPhotoMessage] = useState('');
-  const [photoVersion, setPhotoVersion] = useState(0);
   const [errors, setErrors] = useState({});
   const [saveError, setSaveError] = useState('');
   const [confirmDiscard, setConfirmDiscard] = useState(false);
@@ -87,7 +86,7 @@ function EditAssetContent() {
   const isDirty = Boolean(
     formData &&
     originalData &&
-    (JSON.stringify(formData) !== originalData || selectedPhoto || photoBusy)
+    (JSON.stringify(formData) !== originalData || photoBusy || photoQueueCount > 0)
   );
 
   useEffect(() => {
@@ -97,11 +96,9 @@ function EditAssetContent() {
     AssetService.getAssetById(decodeURIComponent(id))
       .then((res) => {
         if (!active) return;
-        const data = res.data;
+        const data = { ...res.data, photos: res.data.photos || [] };
         setFormData(data);
         setOriginalData(JSON.stringify(data));
-        setHasPhoto(Boolean(data.imageId));
-        setSelectedPhoto(null);
         setLoadError('');
         setLoadedId(id);
       })
@@ -217,34 +214,35 @@ function EditAssetContent() {
     router.push(destination);
   };
 
-  const handlePhotoUpload = async () => {
-    if (!selectedPhoto || photoBusy || saving) return;
-    setPhotoBusy(true);
-    setPhotoError('');
-    setPhotoMessage('');
-    try {
-      const result = await AssetService.uploadAssetImage(formData.documentId, selectedPhoto);
-      setHasPhoto(true);
-      setSelectedPhoto(null);
-      setPhotoVersion((version) => version + 1);
-      setPhotoMessage(result.warning || 'Asset photo uploaded successfully.');
-    } catch (err) {
-      setPhotoError(err.message || 'Could not upload the asset photo.');
-    } finally {
-      setPhotoBusy(false);
-    }
+  const updatePhotoList = (photos) => {
+    setFormData((previous) => ({ ...previous, photos }));
+    setOriginalData((previous) => JSON.stringify({ ...JSON.parse(previous), photos }));
   };
 
-  const handlePhotoRemoval = async () => {
+  const handleSetPrimaryPhoto = async (photo) => {
     if (photoBusy || saving) return;
     setPhotoBusy(true);
     setPhotoError('');
     setPhotoMessage('');
     try {
-      const result = await AssetService.deleteAssetImage(formData.documentId);
-      setHasPhoto(false);
-      setSelectedPhoto(null);
-      setPhotoVersion((version) => version + 1);
+      const result = await AssetService.setPrimaryAssetPhoto(formData._id, photo.fileId);
+      updatePhotoList(result.data.photos);
+      setPhotoMessage('Primary photo updated.');
+    } catch (err) {
+      setPhotoError(err.message || 'Could not update the primary photo.');
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
+
+  const handlePhotoRemoval = async (photo) => {
+    if (photoBusy || saving) return;
+    setPhotoBusy(true);
+    setPhotoError('');
+    setPhotoMessage('');
+    try {
+      const result = await AssetService.deleteAssetPhoto(formData._id, photo.fileId);
+      updatePhotoList(result.data.photos);
       setPhotoMessage(result.message || 'Asset photo removed.');
     } catch (err) {
       setPhotoError(err.message || 'Could not remove the asset photo.');
@@ -253,9 +251,26 @@ function EditAssetContent() {
     }
   };
 
+  const handleLegacyPhotoRemoval = async () => {
+    if (photoBusy || saving) return;
+    setPhotoBusy(true);
+    setPhotoError('');
+    setPhotoMessage('');
+    try {
+      const result = await AssetService.deleteAssetImage(formData.documentId);
+      setFormData((previous) => ({ ...previous, imageId: null }));
+      setOriginalData((previous) => JSON.stringify({ ...JSON.parse(previous), imageId: null }));
+      setPhotoMessage(result.message || 'Existing photo removed.');
+    } catch (err) {
+      setPhotoError(err.message || 'Could not remove the existing photo.');
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
-    if (saving || photoBusy) return;
+    if (saving || photoBusy || photoQueueCount > 0) return;
     setSaveError('');
 
     const validationErrors = validate(formData);
@@ -278,17 +293,6 @@ function EditAssetContent() {
           amount: amount === '' || amount == null ? null : Number(amount),
         },
       };
-      if (selectedPhoto) {
-        try {
-          await AssetService.uploadAssetImage(formData.documentId, selectedPhoto);
-          setHasPhoto(true);
-          setSelectedPhoto(null);
-          setPhotoVersion((version) => version + 1);
-        } catch (photoErr) {
-          setPhotoError(photoErr.message || 'Could not upload the selected asset photo.');
-          return;
-        }
-      }
       const result = await AssetService.updateAsset(formData.documentId, payload);
       router.push(`/assets/${encodeURIComponent(result.data.documentId)}`);
     } catch (err) {
@@ -370,7 +374,7 @@ function EditAssetContent() {
           </button>
           <button
             type="submit"
-            disabled={saving || photoBusy}
+            disabled={saving || photoBusy || photoQueueCount > 0}
             className="rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-bold text-white transition hover:bg-blue-700 disabled:opacity-50"
           >
             {saving ? 'Updating...' : 'Update Asset'}
@@ -385,51 +389,26 @@ function EditAssetContent() {
         </div>
       )}
 
-      <section className="rounded-xl border border-slate-300 bg-white p-5 shadow-xs dark:border-slate-700 dark:bg-slate-800">
-        <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-end">
-          <AssetPhotoField
-            key={
-              selectedPhoto
-                ? `${selectedPhoto.name}-${selectedPhoto.lastModified}`
-                : `saved-${photoVersion}`
-            }
-            id="edit-asset-photo"
-            file={selectedPhoto}
-            imageUrl={
-              hasPhoto
-                ? AssetService.getAssetImageUrl(formData.documentId, photoVersion)
-                : undefined
-            }
-            disabled={photoBusy || saving}
-            onFileChange={(file) => {
-              setSelectedPhoto(file);
-              setPhotoError('');
-              setPhotoMessage('');
-            }}
-          />
-          <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={handlePhotoUpload}
-              disabled={!selectedPhoto || photoBusy || saving}
-              className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50"
-            >
-              {photoBusy ? 'Saving photo...' : hasPhoto ? 'Replace photo' : 'Upload photo'}
-            </button>
-            {hasPhoto && (
-              <button
-                type="button"
-                onClick={handlePhotoRemoval}
-                disabled={photoBusy || saving}
-                className="rounded-lg border border-red-300 px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-950/40"
-              >
-                Remove photo
-              </button>
-            )}
-            {photoError && <p role="alert" className="w-full text-sm font-medium text-red-700 dark:text-red-400">{photoError}</p>}
-            {photoMessage && <p role="status" className="w-full text-sm text-emerald-700 dark:text-emerald-400">{photoMessage}</p>}
-          </div>
-        </div>
+      <section className="space-y-5 rounded-xl border border-slate-300 bg-white p-5 shadow-xs dark:border-slate-700 dark:bg-slate-800">
+        <PhotoUploader
+          assetId={formData._id}
+          photos={formData.photos}
+          disabled={photoBusy || saving}
+          onSelectionChange={setPhotoQueueCount}
+          onPhotosChange={updatePhotoList}
+        />
+        <PhotoGrid
+          photos={formData.photos}
+          legacyImageId={formData.imageId}
+          documentId={formData.documentId}
+          altPrefix={`${formData.core_details?.manufacturer || 'Asset'} ${formData.core_details?.model || ''}`}
+          onSetPrimary={handleSetPrimaryPhoto}
+          onDelete={handlePhotoRemoval}
+          onDeleteLegacy={handleLegacyPhotoRemoval}
+          busy={photoBusy || saving}
+        />
+        {photoError && <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-400">{photoError}</p>}
+        {photoMessage && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">{photoMessage}</p>}
       </section>
 
       <FormSection title="1. Core Asset Details">

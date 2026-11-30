@@ -1,7 +1,15 @@
 // backend/src/controllers/assetController.js
 const { randomUUID } = require('crypto');
 const mongoose = require('mongoose');
+const sharp = require('sharp');
 const Asset = require('../models/Asset');
+const {
+  getPhotoBucket,
+  uploadBuffer,
+  findFile,
+  deleteFile,
+} = require('../utils/gridFsPhotos');
+const { validatePhotoBuffer, isObjectId, MAX_PHOTOS_PER_ASSET } = require('../utils/photoValidation');
 
 const IMAGE_TYPES = {
   'image/jpeg': 'jpg',
@@ -673,21 +681,195 @@ exports.deleteAssetImage = async (req, res) => {
   }
 };
 
+exports.uploadAssetPhotos = async (req, res) => {
+  if (!req.files?.length) {
+    return res.status(400).json({ message: 'Choose at least one photo to upload.' });
+  }
+
+  const asset = await Asset.findById(req.params.id);
+  if (!asset) return res.status(404).json({ message: 'Asset not found.' });
+
+  const existingPhotos = asset.photos || [];
+  if (existingPhotos.length + req.files.length > MAX_PHOTOS_PER_ASSET) {
+    return res.status(400).json({ message: 'An asset can have no more than 5 photos.' });
+  }
+
+  const bucket = getPhotoBucket();
+  const uploadedIds = [];
+  try {
+    const newPhotos = [];
+    const requestedPrimary = req.body?.isPrimary === 'true';
+    const hasExistingPrimary = existingPhotos.some((photo) => photo.isPrimary);
+    for (const [index, file] of req.files.entries()) {
+      await validatePhotoBuffer(file.buffer);
+      let fullBuffer;
+      try {
+        fullBuffer = await sharp(file.buffer, {
+          failOn: 'error',
+          limitInputPixels: 40000000,
+        })
+          .rotate()
+          .resize({
+            width: 1600,
+            height: 1600,
+            fit: 'inside',
+            withoutEnlargement: true,
+          })
+          .webp({ quality: 82 })
+          .toBuffer();
+      } catch {
+        const error = new Error('The image is damaged or has unsupported dimensions.');
+        error.statusCode = 400;
+        throw error;
+      }
+      const thumbnailBuffer = await sharp(fullBuffer)
+        .resize({
+          width: 300,
+          height: 300,
+          fit: 'inside',
+          withoutEnlargement: true,
+        })
+        .webp({ quality: 76 })
+        .toBuffer();
+      const fileKey = randomUUID();
+      const metadata = { assetId: asset._id, documentId: asset.documentId };
+      const fileId = await uploadBuffer(
+        bucket,
+        fullBuffer,
+        `${fileKey}.webp`,
+        { ...metadata, variant: 'full', contentType: 'image/webp' }
+      );
+      uploadedIds.push(fileId);
+      const thumbFileId = await uploadBuffer(
+        bucket,
+        thumbnailBuffer,
+        `${fileKey}-thumb.webp`,
+        { ...metadata, variant: 'thumbnail', contentType: 'image/webp' }
+      );
+      uploadedIds.push(thumbFileId);
+      newPhotos.push({
+        fileId,
+        thumbFileId,
+        filename: `${fileKey}.webp`,
+        contentType: 'image/webp',
+        isPrimary: index === 0 && (
+          requestedPrimary ||
+          (req.body?.isPrimary === undefined && !hasExistingPrimary)
+        ),
+        uploadedAt: new Date(),
+      });
+    }
+
+    if (newPhotos.some((photo) => photo.isPrimary)) {
+      asset.photos.forEach((photo) => { photo.isPrimary = false; });
+    }
+    asset.photos.push(...newPhotos);
+    await asset.save();
+    return res.status(201).json({ data: { photos: asset.photos } });
+  } catch (error) {
+    await Promise.all(
+      uploadedIds.map((fileId) =>
+        deleteFile(bucket, fileId).catch((cleanupError) => {
+          console.error('Could not clean up an incomplete photo upload:', cleanupError);
+        })
+      )
+    );
+    throw error;
+  }
+};
+
+exports.getPhoto = async (req, res, next) => {
+  if (!isObjectId(req.params.fileId)) {
+    return res.status(400).json({ message: 'Invalid photo ID.' });
+  }
+
+  const bucket = getPhotoBucket();
+  const file = await findFile(bucket, req.params.fileId);
+  if (!file) return res.status(404).json({ message: 'Photo not found.' });
+  if (file.metadata?.contentType !== 'image/webp') {
+    return res.status(415).json({ message: 'Unsupported photo content type.' });
+  }
+
+  res.set({
+    'Content-Type': 'image/webp',
+    'Cache-Control': 'private, max-age=31536000, immutable',
+    'X-Content-Type-Options': 'nosniff',
+  });
+  const stream = bucket.openDownloadStream(file._id);
+  stream.on('error', (error) => {
+    if (res.headersSent) return res.destroy(error);
+    return next(error);
+  });
+  stream.pipe(res);
+};
+
+exports.setPrimaryAssetPhoto = async (req, res) => {
+  if (!isObjectId(req.params.fileId)) {
+    return res.status(400).json({ message: 'Invalid photo ID.' });
+  }
+  const asset = await Asset.findById(req.params.id);
+  if (!asset) return res.status(404).json({ message: 'Asset not found.' });
+  const selected = asset.photos.find((photo) => String(photo.fileId) === req.params.fileId);
+  if (!selected) return res.status(404).json({ message: 'Photo not found for this asset.' });
+
+  asset.photos.forEach((photo) => {
+    photo.isPrimary = String(photo.fileId) === req.params.fileId;
+  });
+  await asset.save();
+  return res.json({ data: { photos: asset.photos } });
+};
+
+exports.deleteAssetPhoto = async (req, res) => {
+  if (!isObjectId(req.params.fileId)) {
+    return res.status(400).json({ message: 'Invalid photo ID.' });
+  }
+  const asset = await Asset.findById(req.params.id);
+  if (!asset) return res.status(404).json({ message: 'Asset not found.' });
+  const photoIndex = asset.photos.findIndex(
+    (photo) => String(photo.fileId) === req.params.fileId
+  );
+  if (photoIndex < 0) return res.status(404).json({ message: 'Photo not found for this asset.' });
+
+  const removed = asset.photos[photoIndex];
+  const bucket = getPhotoBucket();
+  await Promise.all([
+    deleteFile(bucket, removed.fileId),
+    deleteFile(bucket, removed.thumbFileId),
+  ]);
+  asset.photos.splice(photoIndex, 1);
+  if (removed.isPrimary && asset.photos.length) asset.photos[0].isPrimary = true;
+  await asset.save();
+
+  return res.json({ data: { photos: asset.photos }, message: 'Photo removed.' });
+};
+
 // 5. DELETE ASSET
 exports.deleteAsset = async (req, res) => {
   try {
-    const deleted = await Asset.findOneAndDelete({ documentId: req.params.id });
-    if (!deleted) return res.status(404).json({ message: 'Asset not found' });
-    if (deleted.imageId) {
+    const asset = await Asset.findOne({ documentId: req.params.id });
+    if (!asset) return res.status(404).json({ message: 'Asset not found' });
+    if (asset.imageId || asset.photos?.length) {
       try {
-        await removeStoredImage(getAssetImageBucket(), deleted.imageId);
+        const cleanup = [];
+        if (asset.imageId) {
+          cleanup.push(removeStoredImage(getAssetImageBucket(), asset.imageId));
+        }
+        if (asset.photos?.length) {
+          const bucket = getPhotoBucket();
+          asset.photos.forEach((photo) => {
+            cleanup.push(deleteFile(bucket, photo.fileId));
+            cleanup.push(deleteFile(bucket, photo.thumbFileId));
+          });
+        }
+        await Promise.all(cleanup);
       } catch (cleanupError) {
-        console.error('Asset deleted, but photo cleanup failed:', cleanupError);
+        console.error('Asset photo cleanup failed before deleting the asset:', cleanupError);
         return res.status(500).json({
-          message: 'Asset deleted, but its stored photo could not be removed.',
+          message: 'The asset was not deleted because its stored photos could not be removed.',
         });
       }
     }
+    await Asset.deleteOne({ _id: asset._id });
     res.json({ message: 'Asset deleted successfully' });
   } catch (err) {
     res.status(500).json({ message: err.message });

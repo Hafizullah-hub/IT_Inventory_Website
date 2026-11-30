@@ -6,6 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { AssetService } from '../../../services/api';
+import PhotoGrid from '../PhotoGrid';
 
 // 1. Default export wraps the content in <Suspense> for Next.js 16+
 export default function AssetDetailPage() {
@@ -55,19 +56,31 @@ function AssetDetailContent() {
     { id: 'software', label: 'Software & Licenses' },
     { id: 'procurement', label: 'Procurement & Metadata' },
   ];
+  const primaryPhoto = asset.photos?.find((photo) => photo.isPrimary) || asset.photos?.[0];
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
       {/* Top Action Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
         <div className="flex min-w-0 items-center gap-4">
-          {asset.imageId ? (
+          {primaryPhoto ? (
             <Image
-              src={AssetService.getAssetImageUrl(asset.documentId)}
-              alt={`${asset.core_details?.manufacturer || 'Asset'} ${asset.core_details?.model || ''}`}
+              src={AssetService.getPhotoUrl(primaryPhoto.fileId)}
+              alt={`${asset.core_details?.manufacturer || 'Asset'} ${asset.core_details?.model || ''}, primary photo`}
               width={112}
               height={96}
               unoptimized
+              loading="lazy"
+              className="h-24 w-28 shrink-0 rounded-lg border border-slate-200 bg-slate-50 object-contain dark:border-slate-700 dark:bg-slate-900"
+            />
+          ) : asset.imageId ? (
+            <Image
+              src={AssetService.getAssetImageUrl(asset.documentId)}
+              alt={`${asset.core_details?.manufacturer || 'Asset'} ${asset.core_details?.model || ''}, existing photo`}
+              width={112}
+              height={96}
+              unoptimized
+              loading="lazy"
               className="h-24 w-28 shrink-0 rounded-lg border border-slate-200 bg-slate-50 object-contain dark:border-slate-700 dark:bg-slate-900"
             />
           ) : (
@@ -125,30 +138,42 @@ function AssetDetailContent() {
 
       {/* Tab Content Cards */}
       {activeTab === 'overview' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <DetailCard
-            title="Core Asset Details"
-            items={[
-              { label: 'Asset Number', value: asset.core_details?.asset_no },
-              { label: 'Serial Number', value: asset.core_details?.serial },
-              { label: 'Device Type', value: asset.core_details?.type },
-              { label: 'Manufacturer', value: asset.core_details?.manufacturer },
-              { label: 'Model', value: asset.core_details?.model },
-              { label: 'Computer Name', value: asset.core_details?.comp_name },
-              { label: 'Active Directory (AD)', value: asset.core_details?.ad },
-              { label: 'Box Location', value: asset.core_details?.box_locate },
-            ]}
-          />
-          <DetailCard
-            title="User Assignment"
-            items={[
-              { label: 'Assigned User', value: asset.assignment?.user },
-              { label: 'Department', value: asset.assignment?.dept },
-              { label: 'Company', value: asset.assignment?.company },
-              { label: 'Physical Location', value: asset.assignment?.location },
-              { label: 'Last Use Date', value: asset.assignment?.last_use },
-            ]}
-          />
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <DetailCard
+              title="Core Asset Details"
+              items={[
+                { label: 'Asset Number', value: asset.core_details?.asset_no },
+                { label: 'Serial Number', value: asset.core_details?.serial },
+                { label: 'Device Type', value: asset.core_details?.type },
+                { label: 'Manufacturer', value: asset.core_details?.manufacturer },
+                { label: 'Model', value: asset.core_details?.model },
+                { label: 'Computer Name', value: asset.core_details?.comp_name },
+                { label: 'Active Directory (AD)', value: asset.core_details?.ad },
+                { label: 'Box Location', value: asset.core_details?.box_locate },
+              ]}
+            />
+            <DetailCard
+              title="User Assignment"
+              items={[
+                { label: 'Assigned User', value: asset.assignment?.user },
+                { label: 'Department', value: asset.assignment?.dept },
+                { label: 'Company', value: asset.assignment?.company },
+                { label: 'Physical Location', value: asset.assignment?.location },
+                { label: 'Last Use Date', value: asset.assignment?.last_use },
+              ]}
+            />
+          </div>
+          {asset.photos?.length > 0 && (
+            <section className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-800">
+              <h2 className="mb-4 text-base font-semibold">Asset photos</h2>
+              <PhotoGrid
+                photos={asset.photos}
+                variant="detail"
+                altPrefix={`${asset.core_details?.manufacturer || 'Asset'} ${asset.core_details?.model || ''}`}
+              />
+            </section>
+          )}
         </div>
       )}
 

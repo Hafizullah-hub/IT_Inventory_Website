@@ -4,6 +4,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { AssetService } from '../services/api';
+import PhotoGrid from './assets/PhotoGrid';
 
 export default function DashboardPage() {
   const [assets, setAssets] = useState([]);
@@ -596,7 +597,7 @@ export default function DashboardPage() {
             {initialLoading
               ? 'Loading inventory analytics...'
               : inventoryError
-                ? `Analytics are unavailable because inventory data could not be loaded: ${inventoryError} Check that BACKEND_URL is configured for the deployed frontend.`
+                ? `Analytics are unavailable because inventory data could not be loaded: ${inventoryError} Check that NEXT_PUBLIC_API_URL is configured for the deployed frontend.`
                 : 'No inventory assets are available yet. Add assets to see the analytics breakdown.'}
           </p>
         </div>
@@ -881,6 +882,7 @@ export default function DashboardPage() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-slate-200/70 dark:bg-slate-700 border-b border-slate-300 dark:border-slate-600 text-xs uppercase text-slate-900 dark:text-slate-100 font-bold tracking-wider">
+                <th className="py-3.5 px-4">Photo</th>
                 <th className="py-3.5 px-4">Asset No</th>
                 <th className="py-3.5 px-4">Type & Model</th>
                 <th className="py-3.5 px-4">Serial No</th>
@@ -897,13 +899,13 @@ export default function DashboardPage() {
             >
               {initialLoading ? (
                 <tr>
-                  <td colSpan="7" className="py-8 text-center font-medium text-slate-700 dark:text-slate-300">
+                  <td colSpan="8" className="py-8 text-center font-medium text-slate-700 dark:text-slate-300">
                     Loading assets...
                   </td>
                 </tr>
               ) : inventoryError ? (
                 <tr>
-                  <td colSpan="7" className="py-12 px-4 text-center">
+                  <td colSpan="8" className="py-12 px-4 text-center">
                     <div className="mx-auto max-w-md space-y-3">
                       <p className="text-base font-extrabold text-red-800 dark:text-red-300">
                         Inventory could not be loaded
@@ -924,7 +926,7 @@ export default function DashboardPage() {
               ) : assets.length === 0 ? (
                 /* Heuristic #9: Help Users Recognize, Diagnose, and Recover from Empty/Failed Searches */
                 <tr>
-                  <td colSpan="7" className="py-12 px-4 text-center">
+                  <td colSpan="8" className="py-12 px-4 text-center">
                     <div className="max-w-md mx-auto space-y-3">
                       <p className="text-base font-extrabold text-slate-900 dark:text-white">
                         No matching IT assets found
@@ -954,6 +956,20 @@ export default function DashboardPage() {
                       key={asset.documentId}
                       className="hover:bg-blue-50/50 dark:hover:bg-slate-700/40 transition"
                     >
+                      <td className="py-3.5 px-4">
+                        <Link
+                          href={`/assets/${encodeURIComponent(asset.documentId)}`}
+                          aria-label={`View photos for ${asset.core_details?.asset_no || 'asset'}`}
+                        >
+                          <PhotoGrid
+                            photos={asset.photos || []}
+                            variant="list"
+                            legacyImageId={asset.imageId}
+                            documentId={asset.documentId}
+                            altPrefix={`${asset.core_details?.manufacturer || 'Asset'} ${asset.core_details?.model || ''}`}
+                          />
+                        </Link>
+                      </td>
                       <td className="py-3.5 px-4 font-bold text-blue-700 dark:text-blue-400">
                         <Link href={`/assets/${encodeURIComponent(asset.documentId)}`} className="hover:underline">
                           {asset.core_details?.asset_no || 'No asset number'}

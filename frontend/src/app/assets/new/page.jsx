@@ -5,7 +5,7 @@ import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { AssetService } from '../../../services/api';
-import AssetPhotoField from '../AssetPhotoField';
+import PhotoUploader from '../PhotoUploader';
 
 /* ------------------------------------------------------------------ */
 /* Constants                                                           */
@@ -356,8 +356,9 @@ export default function NewAssetPage() {
   const [ready, setReady] = useState(false);
   const [savedDefaults, setSavedDefaults] = useState({});
   const [formData, setFormData] = useState(() => createInitialState());
-  const [assetPhoto, setAssetPhoto] = useState(null);
+  const [queuedPhotoCount, setQueuedPhotoCount] = useState(0);
   const [savedAssetId, setSavedAssetId] = useState('');
+  const [savedAssetObjectId, setSavedAssetObjectId] = useState('');
 
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
@@ -369,6 +370,7 @@ export default function NewAssetPage() {
   const [toast, setToast] = useState(null); // { message, undo? }
 
   const summaryRef = useRef(null);
+  const photoUploaderRef = useRef(null);
   const skipGuard = useRef(false);
 
   /* ---- load saved defaults before showing the form (no flash) ---- */
@@ -389,8 +391,8 @@ export default function NewAssetPage() {
 
   const baseline = useMemo(() => createInitialState(savedDefaults), [savedDefaults]);
   const isDirty = useMemo(
-    () => JSON.stringify(formData) !== JSON.stringify(baseline) || Boolean(assetPhoto),
-    [formData, baseline, assetPhoto]
+    () => JSON.stringify(formData) !== JSON.stringify(baseline) || queuedPhotoCount > 0,
+    [formData, baseline, queuedPhotoCount]
   );
 
   /* ---- warn on tab close / refresh with unsaved changes ---- */
@@ -503,20 +505,18 @@ export default function NewAssetPage() {
         },
       };
       const createdAsset = await AssetService.createAsset(payload);
-      if (assetPhoto) {
-        try {
-          await AssetService.uploadAssetImage(createdAsset.data.documentId, assetPhoto);
-        } catch (photoError) {
-          setSavedAssetId(createdAsset.data.documentId);
-          setFormError(
-            `Asset ${createdAsset.data.documentId} was saved, but its photo could not be uploaded: ${photoError.message}`
-          );
-          setAttempt((n) => n + 1);
-          return;
-        }
+      const photosUploaded = await photoUploaderRef.current.uploadPending(createdAsset.data._id);
+      if (!photosUploaded) {
+        setSavedAssetId(createdAsset.data.documentId);
+        setSavedAssetObjectId(createdAsset.data._id);
+        setFormError(
+          `Asset ${createdAsset.data.documentId} was saved, but one or more photos could not be uploaded. Reselect any failed photos from the edit page to retry.`
+        );
+        setAttempt((n) => n + 1);
+        return;
       }
 
-      setAssetPhoto(null);
+      photoUploaderRef.current.clear();
       if (mode === 'another') {
         setFormData(nextInBatch(formData));
         setErrors({});
@@ -550,6 +550,7 @@ export default function NewAssetPage() {
   const handleReset = () => {
     const snapshot = formData;
     setFormData(baseline);
+    photoUploaderRef.current?.clear();
     setErrors({});
     setFormError('');
     setAttempt(0);
@@ -700,7 +701,7 @@ export default function NewAssetPage() {
               href={`/assets/${encodeURIComponent(savedAssetId)}/edit`}
               className="mt-2 inline-block text-sm font-bold text-blue-700 underline dark:text-blue-300"
             >
-              Open the saved asset to add its photo
+              Open the saved asset to retry or add photos
             </Link>
           )}
           {errorEntries.length > 0 && (
@@ -746,13 +747,11 @@ export default function NewAssetPage() {
             <Field {...f('core_details.ad')} label="Active Directory status" type="select" options={adOptions} />
             <Field {...f('core_details.box_locate')} span="md:col-span-2" label="Storage box location"
               placeholder="e.g. IT Store Room - Rack A2"/>
-            <AssetPhotoField
-              key={assetPhoto ? `${assetPhoto.name}-${assetPhoto.lastModified}` : 'empty'}
-              id="new-asset-photo"
-              file={assetPhoto}
-              onFileChange={setAssetPhoto}
+            <PhotoUploader
+              ref={photoUploaderRef}
+              assetId={savedAssetObjectId || undefined}
               disabled={saving || Boolean(savedAssetId)}
-              className="md:col-span-3"
+              onSelectionChange={setQueuedPhotoCount}
             />
           </div>
         </Section>
