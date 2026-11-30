@@ -107,9 +107,13 @@ export const AssetService = {
     return data;
   },
 
-  getAssetImageUrl(id, version) {
+  getAssetImageUrl(id, version, variant) {
     const url = `${API_BASE}/${encodeURIComponent(id)}/image`;
-    return version ? `${url}?v=${encodeURIComponent(version)}` : url;
+    const query = new URLSearchParams();
+    if (version) query.set('v', version);
+    if (variant) query.set('variant', variant);
+    const search = query.toString();
+    return search ? `${url}?${search}` : url;
   },
 
   getPhotoUrl(fileId) {

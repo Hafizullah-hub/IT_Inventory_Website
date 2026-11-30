@@ -559,6 +559,42 @@ exports.getAssetImage = async (req, res) => {
       }
     }
     if (!file) return res.status(404).json({ message: 'Asset photo not found' });
+    if (req.query.v && String(file._id) !== req.query.v) {
+      return res.status(404).json({ message: 'Asset photo not found' });
+    }
+
+    const isThumbnail = req.query.variant === 'thumbnail';
+    const downloadStream = bucket.openDownloadStream(file._id);
+    if (isThumbnail) {
+      res.set({
+        'Content-Type': 'image/webp',
+        'Cache-Control': req.query.v
+          ? 'private, max-age=31536000, immutable'
+          : 'private, max-age=300',
+        'X-Content-Type-Options': 'nosniff',
+      });
+      const transformer = sharp({ limitInputPixels: 40000000 })
+        .rotate()
+        .resize({
+          width: 300,
+          height: 300,
+          fit: 'inside',
+          withoutEnlargement: true,
+        })
+        .webp({ quality: 72 });
+      const handleStreamError = (error) => {
+        console.error('Error streaming asset thumbnail:', error);
+        if (res.headersSent) {
+          res.destroy(error);
+        } else {
+          res.status(500).json({ message: 'Could not load asset thumbnail' });
+        }
+      };
+      downloadStream.on('error', handleStreamError);
+      transformer.on('error', handleStreamError);
+      downloadStream.pipe(transformer).pipe(res);
+      return;
+    }
 
     res.set(
       'Content-Type',
@@ -566,7 +602,6 @@ exports.getAssetImage = async (req, res) => {
     );
     res.set('Cache-Control', 'no-store');
     res.set('X-Content-Type-Options', 'nosniff');
-    const downloadStream = bucket.openDownloadStream(file._id);
     downloadStream.on('error', (err) => {
       console.error('Error streaming asset photo:', err);
       if (res.headersSent) {

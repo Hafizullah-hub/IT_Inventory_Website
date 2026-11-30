@@ -75,7 +75,7 @@ function AssetDetailContent() {
             />
           ) : asset.imageId ? (
             <Image
-              src={AssetService.getAssetImageUrl(asset.documentId)}
+              src={AssetService.getAssetImageUrl(asset.documentId, asset.imageId)}
               alt={`${asset.core_details?.manufacturer || 'Asset'} ${asset.core_details?.model || ''}, existing photo`}
               width={112}
               height={96}

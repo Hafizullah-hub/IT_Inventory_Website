@@ -3,8 +3,24 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { AssetService } from '../services/api';
 import PhotoGrid from './assets/PhotoGrid';
+
+const VisualAnalytics = dynamic(() => import('./assets/VisualAnalytics'), {
+  loading: () => (
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4" role="status" aria-busy="true">
+      {Array.from({ length: 3 }, (_, index) => (
+        <div
+          key={index}
+          aria-hidden="true"
+          className="min-h-64 rounded-xl border border-slate-300 bg-white dark:border-slate-700 dark:bg-slate-800"
+        />
+      ))}
+      <span className="sr-only">Loading visual analytics...</span>
+    </div>
+  ),
+});
 
 export default function DashboardPage() {
   const [assets, setAssets] = useState([]);
@@ -346,10 +362,6 @@ export default function DashboardPage() {
       maximumFractionDigits: 2,
     })}`;
 
-  const byDept = overallStats.analytics?.byDept || [];
-  const byBrand = overallStats.analytics?.byBrand || [];
-  const byType = overallStats.analytics?.byType || [];
-
   return (
     <div className="space-y-6">
       {/* Header with Analytics Toggle */}
@@ -378,232 +390,7 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Overall Inventory Summary Stats (Always Locked to Overall Inventory) */}
-      <div className="space-y-2.5">
-        <div className="flex items-center justify-between px-1">
-          <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-slate-200/80 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-            Overall Inventory Summary — Showing all registered assets
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-xs border border-slate-300 dark:border-slate-700">
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Total Assets
-            </p>
-            <p className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1.5">
-              {overallStats.totalAssets}
-            </p>
-            <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mt-1">
-              All registered inventory
-            </p>
-          </div>
-
-          <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-xs border border-slate-300 dark:border-slate-700">
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Total Asset Value
-            </p>
-            <p className="text-2xl font-extrabold text-blue-700 dark:text-blue-400 mt-1.5">
-              {formatCurrency(overallStats.totalValue)}
-            </p>
-            <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mt-1">
-              Cumulative procurement cost
-            </p>
-          </div>
-
-          <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-xs border border-slate-300 dark:border-slate-700">
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Laptops & Desktops
-            </p>
-            <p className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1.5">
-              {overallStats.workstations}
-            </p>
-            <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mt-1">
-              End-user workstations
-            </p>
-          </div>
-
-          <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-xs border border-slate-300 dark:border-slate-700">
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Assigned Assets
-            </p>
-            <p className="text-2xl font-extrabold text-emerald-700 dark:text-emerald-400 mt-1.5">
-              {overallStats.assigned}{' '}
-              <span className="text-sm font-bold text-slate-500">/ {overallStats.totalAssets}</span>
-            </p>
-            <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mt-1">
-              Actively deployed to staff
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Overall Visual Analytics Breakdown Section (Heuristic #7: Clickable bars act as quick filter accelerators) */}
-      {showAnalytics && overallStats.totalAssets > 0 && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-xs border border-slate-300 dark:border-slate-700">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                Spend by Department
-              </h3>
-              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                Click bar to filter
-              </span>
-            </div>
-            <div className="space-y-3">
-              {byDept.map((item) => {
-                const pct =
-                  overallStats.totalValue > 0
-                    ? Math.round((item.value / overallStats.totalValue) * 100)
-                    : 0;
-                const isSelected = dept === item.name;
-                return (
-                  <button
-                    key={item.name}
-                    type="button"
-                    onClick={() => setDept(isSelected ? '' : item.name)}
-                    title={`Click to filter by ${item.name} department`}
-                    className={`w-full text-left space-y-1 p-1.5 -mx-1.5 rounded-lg transition cursor-pointer ${
-                      isSelected
-                        ? 'bg-blue-50 dark:bg-slate-700/70 ring-1 ring-blue-300 dark:ring-blue-700'
-                        : 'hover:bg-slate-50 dark:hover:bg-slate-700/40'
-                    }`}
-                  >
-                    <div className="flex justify-between text-xs font-bold text-slate-800 dark:text-slate-200">
-                      <span>
-                        {item.name}{' '}
-                        <span className="text-slate-500 font-semibold">({item.count} units)</span>
-                      </span>
-                      <span className="text-blue-700 dark:text-blue-400">
-                        {formatCurrency(item.value)} ({pct}%)
-                      </span>
-                    </div>
-                    <div className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-blue-600 dark:bg-blue-500 rounded-full transition-all duration-300"
-                        style={{ width: `${Math.max(pct, 4)}%` }}
-                      />
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-xs border border-slate-300 dark:border-slate-700">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                Assets by Brand
-              </h3>
-              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                Click bar to filter
-              </span>
-            </div>
-            <div className="space-y-3">
-              {byBrand.map((item) => {
-                const pct =
-                  overallStats.totalAssets > 0
-                    ? Math.round((item.count / overallStats.totalAssets) * 100)
-                    : 0;
-                const isSelected = search.toLowerCase() === item.name.toLowerCase();
-                return (
-                  <button
-                    key={item.name}
-                    type="button"
-                    onClick={() => setSearch(isSelected ? '' : item.name)}
-                    title={`Click to filter by ${item.name}`}
-                    className={`w-full text-left space-y-1 p-1.5 -mx-1.5 rounded-lg transition cursor-pointer ${
-                      isSelected
-                        ? 'bg-indigo-50 dark:bg-slate-700/70 ring-1 ring-indigo-300 dark:ring-indigo-700'
-                        : 'hover:bg-slate-50 dark:hover:bg-slate-700/40'
-                    }`}
-                  >
-                    <div className="flex justify-between text-xs font-bold text-slate-800 dark:text-slate-200">
-                      <span>{item.name}</span>
-                      <span>
-                        {item.count} units ({pct}%)
-                      </span>
-                    </div>
-                    <div className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-indigo-600 dark:bg-indigo-500 rounded-full transition-all duration-300"
-                        style={{ width: `${Math.max(pct, 4)}%` }}
-                      />
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-xs border border-slate-300 dark:border-slate-700">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                Device Categories
-              </h3>
-              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                Click bar to filter
-              </span>
-            </div>
-            <div className="space-y-3">
-              {byType.map((item) => {
-                const pct =
-                  overallStats.totalAssets > 0
-                    ? Math.round((item.count / overallStats.totalAssets) * 100)
-                    : 0;
-                const isSelected = type === item.name;
-                return (
-                  <button
-                    key={item.name}
-                    type="button"
-                    onClick={() => setType(isSelected ? '' : item.name)}
-                    title={`Click to filter by ${item.name}`}
-                    className={`w-full text-left space-y-1 p-1.5 -mx-1.5 rounded-lg transition cursor-pointer ${
-                      isSelected
-                        ? 'bg-emerald-50 dark:bg-slate-700/70 ring-1 ring-emerald-300 dark:ring-emerald-700'
-                        : 'hover:bg-slate-50 dark:hover:bg-slate-700/40'
-                    }`}
-                  >
-                    <div className="flex justify-between text-xs font-bold text-slate-800 dark:text-slate-200">
-                      <span>
-                        {item.name} <span className="text-slate-500">({pct}%)</span>
-                      </span>
-                      <span className="text-emerald-700 dark:text-emerald-400">
-                        {item.count} units • {formatCurrency(item.value)}
-                      </span>
-                    </div>
-                    <div className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-emerald-600 dark:bg-emerald-500 rounded-full transition-all duration-300"
-                        style={{ width: `${Math.max(pct, 4)}%` }}
-                      />
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
-      {showAnalytics && overallStats.totalAssets === 0 && (
-        <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-xs border border-slate-300 dark:border-slate-700">
-          <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-            Visual Analytics
-          </h3>
-          <p
-            className="mt-2 text-sm font-medium text-slate-600 dark:text-slate-400"
-            role={inventoryError ? 'alert' : 'status'}
-          >
-            {initialLoading
-              ? 'Loading inventory analytics...'
-              : inventoryError
-                ? `Analytics are unavailable because inventory data could not be loaded: ${inventoryError} Check that NEXT_PUBLIC_API_URL is configured for the deployed frontend.`
-                : 'No inventory assets are available yet. Add assets to see the analytics breakdown.'}
-          </p>
-        </div>
-      )}
-
-      {/* Natural Language AI Search Card (With Heuristic #3 Clear Button & Heuristic #10 Help Guide) */}
+      {/* Keep AI search above analytics, which are populated asynchronously. */}
       <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-xs border-2 border-indigo-200 dark:border-indigo-900">
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-2">
@@ -629,7 +416,6 @@ export default function DashboardPage() {
           )}
         </div>
 
-        {/* Heuristic #10: Contextual Help & Documentation Drawer */}
         {showAiHelp && (
           <div className="mb-3 p-3.5 rounded-lg bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 space-y-1.5">
             <p className="font-extrabold text-slate-900 dark:text-white">
@@ -701,6 +487,98 @@ export default function DashboardPage() {
         )}
       </div>
 
+      {/* Overall Inventory Summary Stats (Always Locked to Overall Inventory) */}
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between px-1">
+          <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-slate-200/80 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+            Overall Inventory Summary — Showing all registered assets
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-xs border border-slate-300 dark:border-slate-700">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Total Assets
+            </p>
+            <p className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1.5">
+              {overallStats.totalAssets}
+            </p>
+            <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mt-1">
+              All registered inventory
+            </p>
+          </div>
+
+          <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-xs border border-slate-300 dark:border-slate-700">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Total Asset Value
+            </p>
+            <p className="text-2xl font-extrabold text-blue-700 dark:text-blue-400 mt-1.5">
+              {formatCurrency(overallStats.totalValue)}
+            </p>
+            <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mt-1">
+              Cumulative procurement cost
+            </p>
+          </div>
+
+          <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-xs border border-slate-300 dark:border-slate-700">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Laptops & Desktops
+            </p>
+            <p className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1.5">
+              {overallStats.workstations}
+            </p>
+            <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mt-1">
+              End-user workstations
+            </p>
+          </div>
+
+          <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-xs border border-slate-300 dark:border-slate-700">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Assigned Assets
+            </p>
+            <p className="text-2xl font-extrabold text-emerald-700 dark:text-emerald-400 mt-1.5">
+              {overallStats.assigned}{' '}
+              <span className="text-sm font-bold text-slate-600 dark:text-slate-400">
+                / {overallStats.totalAssets}
+              </span>
+            </p>
+            <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mt-1">
+              Actively deployed to staff
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {showAnalytics && overallStats.totalAssets > 0 && (
+        <VisualAnalytics
+          overallStats={overallStats}
+          dept={dept}
+          search={search}
+          type={type}
+          onDepartmentSelect={setDept}
+          onBrandSelect={setSearch}
+          onTypeSelect={setType}
+          formatCurrency={formatCurrency}
+        />
+      )}
+      {showAnalytics && overallStats.totalAssets === 0 && (
+        <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-xs border border-slate-300 dark:border-slate-700">
+          <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+            Visual Analytics
+          </h3>
+          <p
+            className="mt-2 text-sm font-medium text-slate-600 dark:text-slate-400"
+            role={inventoryError ? 'alert' : 'status'}
+          >
+            {initialLoading
+              ? 'Loading inventory analytics...'
+              : inventoryError
+                ? `Analytics are unavailable because inventory data could not be loaded: ${inventoryError} Check that NEXT_PUBLIC_API_URL is configured for the deployed frontend.`
+                : 'No inventory assets are available yet. Add assets to see the analytics breakdown.'}
+          </p>
+        </div>
+      )}
+
       {/* Standard Search & Filter Bar (With Heuristic #3 Clear Input & Heuristic #7 '/' Shortcut Badge) */}
       <div className="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-xs border border-slate-300 dark:border-slate-700 grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="md:col-span-2 relative">
@@ -732,9 +610,14 @@ export default function DashboardPage() {
           )}
         </div>
         <div>
+          <label htmlFor="department-filter" className="sr-only">
+            Department
+          </label>
           <select
+            id="department-filter"
             value={dept}
             onChange={(e) => setDept(e.target.value)}
+            aria-label="Filter by department"
             className="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white font-medium text-sm focus:ring-2 focus:ring-blue-500 outline-none"
           >
             <option value="">All Departments</option>
@@ -745,9 +628,14 @@ export default function DashboardPage() {
           </select>
         </div>
         <div>
+          <label htmlFor="asset-type-filter" className="sr-only">
+            Asset type
+          </label>
           <select
+            id="asset-type-filter"
             value={type}
             onChange={(e) => setType(e.target.value)}
+            aria-label="Filter by asset type"
             className="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white font-medium text-sm focus:ring-2 focus:ring-blue-500 outline-none"
           >
             <option value="">All Asset Types</option>
@@ -837,12 +725,14 @@ export default function DashboardPage() {
         <div className="flex flex-wrap items-center gap-2.5">
           {!isAiFiltered && (
             <div className="flex items-center gap-1.5">
-              <label className="text-xs font-bold text-slate-600 dark:text-slate-300">
+              <label htmlFor="assets-per-page" className="text-xs font-bold text-slate-600 dark:text-slate-300">
                 Rows:
               </label>
               <select
+                id="assets-per-page"
                 value={limit}
                 onChange={(e) => handleLimitChange(e.target.value)}
+                aria-label="Assets per page"
                 className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-xs font-bold text-slate-900 dark:text-white outline-none cursor-pointer"
               >
                 <option value={10}>10 / page</option>
@@ -856,7 +746,7 @@ export default function DashboardPage() {
             type="button"
             onClick={handleExportCsv}
             disabled={exportingCsv || pagination.total === 0}
-            className="px-4 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-50 transition cursor-pointer shadow-xs"
+            className="px-4 py-1.5 rounded-lg text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white disabled:opacity-50 transition cursor-pointer shadow-xs"
           >
             {exportingCsv
               ? 'Preparing Excel CSV...'
@@ -1057,6 +947,7 @@ export default function DashboardPage() {
                         <Link
                           href={`/assets/${encodeURIComponent(asset.documentId)}`}
                           className="text-blue-700 dark:text-blue-400 hover:underline text-xs font-bold"
+                          aria-label={`View asset ${asset.core_details?.asset_no || asset.documentId}`}
                         >
                           View
                         </Link>

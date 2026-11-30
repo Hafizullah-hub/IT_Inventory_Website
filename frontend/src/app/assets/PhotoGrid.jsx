@@ -41,7 +41,7 @@ export default function PhotoGrid({
     if (variant === 'list') {
       return (
         <Image
-          src={AssetService.getAssetImageUrl(documentId)}
+          src={AssetService.getAssetImageUrl(documentId, legacyImageId, 'thumbnail')}
           alt={`${altPrefix} thumbnail`}
           width={96}
           height={80}
@@ -54,7 +54,7 @@ export default function PhotoGrid({
     return (
       <figure className="max-w-sm overflow-hidden rounded-lg border border-slate-300 bg-slate-50 dark:border-slate-600 dark:bg-slate-900">
         <Image
-          src={AssetService.getAssetImageUrl(documentId)}
+          src={AssetService.getAssetImageUrl(documentId, legacyImageId)}
           alt={`${altPrefix}, existing asset photo`}
           width={1200}
           height={900}

@@ -537,7 +537,7 @@ export default function SettingsPage() {
             type="button"
             onClick={handleDownloadMasterCsv}
             disabled={backingUpCsv}
-            className="px-4 py-2.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-50 transition cursor-pointer shadow-xs"
+            className="px-4 py-2.5 rounded-lg text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white disabled:opacity-50 transition cursor-pointer shadow-xs"
           >
             {backingUpCsv ? 'Generating Master CSV...' : 'Download Master Excel Inventory (.csv)'}
           </button>
