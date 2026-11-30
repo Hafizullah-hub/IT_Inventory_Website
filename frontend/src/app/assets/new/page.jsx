@@ -49,29 +49,29 @@ const createInitialState = (defaults = {}) => ({
     manufacturer: '',
     model: '',
     comp_name: '',
-    ad: defaults.ad || 'Joined - corp.company.my',
+    ad: defaults.ad ?? 'Joined - corp.company.my',
     box_locate: '',
   },
   assignment: {
     user: '',
     dept: 'IT',
-    company: defaults.company || 'TechCorp Malaysia Sdn Bhd',
+    company: defaults.company ?? 'TechCorp Malaysia Sdn Bhd',
     location: '',
     last_use: '',
   },
   hardware: { processor: '', ram: '', hardisk: '', additional_hardware: '' },
   software: {
     os: {
-      name: defaults.osName || 'Windows 11 Pro',
-      bit: defaults.osBit || '64-bit',
+      name: defaults.osName ?? 'Windows 11 Pro',
+      bit: defaults.osBit ?? '64-bit',
       product_key: '',
     },
     office: {
-      version: defaults.officeVersion || 'Microsoft 365 Apps for Enterprise',
+      version: defaults.officeVersion ?? 'Microsoft 365 Apps for Enterprise',
       licence_key: '',
     },
     antivirus: {
-      name: defaults.antivirusName || 'CrowdStrike Falcon Sensor',
+      name: defaults.antivirusName ?? 'CrowdStrike Falcon Sensor',
       product_key: '',
       start_date: '',
       expiry_date: '',
@@ -86,7 +86,7 @@ const createInitialState = (defaults = {}) => ({
     po_date: '',
     invoice_no: '',
     amount: '', // kept as a string so the field can be empty
-    warranty: defaults.warranty || '3 Years Onsite Support',
+    warranty: defaults.warranty ?? '3 Years Onsite Support',
   },
   metadata: { remark1: '', remark2: '', file_seq: '' },
 });
