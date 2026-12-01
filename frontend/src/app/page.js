@@ -60,7 +60,6 @@ export default function DashboardPage() {
   // Analytics, Help Guide & Export UI states
   const [showAnalytics, setShowAnalytics] = useState(true);
   const [showAiHelp, setShowAiHelp] = useState(false);
-  const [exportingCsv, setExportingCsv] = useState(false);
   const [exportingExcel, setExportingExcel] = useState(false);
 
   // Cache & Refs
@@ -284,27 +283,6 @@ export default function DashboardPage() {
       return fullRes.data || assets;
     }
     return assets;
-  };
-
-  // Load CSV generation only when the user requests an export.
-  const handleExportCsv = async () => {
-    try {
-      setExportingCsv(true);
-      setActionError('');
-      const rowsToExport = await getRowsToExport();
-
-      if (!rowsToExport.length) {
-        alert('No assets to export.');
-        return;
-      }
-
-      const { downloadAssetsCsv } = await import('../services/downloadAssetsCsv');
-      downloadAssetsCsv(rowsToExport, hasActiveFilter);
-    } catch (err) {
-      setActionError('Failed to export CSV: ' + err.message);
-    } finally {
-      setExportingCsv(false);
-    }
   };
 
   const handleExportExcel = async () => {
@@ -729,23 +707,13 @@ export default function DashboardPage() {
 
           <button
             type="button"
-            onClick={handleExportCsv}
-            disabled={exportingCsv || exportingExcel || pagination.total === 0}
-            className="px-4 py-1.5 rounded-lg text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white disabled:opacity-50 transition cursor-pointer shadow-xs"
-          >
-            {exportingCsv
-              ? 'Preparing CSV...'
-              : `Export CSV (${pagination.total})`}
-          </button>
-          <button
-            type="button"
             onClick={handleExportExcel}
-            disabled={exportingCsv || exportingExcel || pagination.total === 0}
+            disabled={exportingExcel || pagination.total === 0}
             className="px-4 py-1.5 rounded-lg text-xs font-bold bg-blue-700 hover:bg-blue-800 text-white disabled:opacity-50 transition cursor-pointer shadow-xs"
           >
             {exportingExcel
-              ? 'Preparing Excel with photos...'
-              : `Export Excel with photos (${pagination.total})`}
+              ? 'Preparing Excel...'
+              : `Export to Excel (${pagination.total})`}
           </button>
         </div>
         {actionError && (
