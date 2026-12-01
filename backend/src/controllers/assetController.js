@@ -17,12 +17,17 @@ const IMAGE_TYPES = {
   'image/webp': 'webp',
 };
 
-function uppercaseStringValues(value) {
-  if (typeof value === 'string') return value.toUpperCase();
-  if (Array.isArray(value)) return value.map(uppercaseStringValues);
+function uppercaseStringValues(value, key) {
+  if (typeof value === 'string') {
+    return key === 'contentType' ? value.toLowerCase() : value.toUpperCase();
+  }
+  if (Array.isArray(value)) return value.map((nestedValue) => uppercaseStringValues(nestedValue));
   if (value && typeof value === 'object') {
     return Object.fromEntries(
-      Object.entries(value).map(([key, nestedValue]) => [key, uppercaseStringValues(nestedValue)])
+      Object.entries(value).map(([nestedKey, nestedValue]) => [
+        nestedKey,
+        uppercaseStringValues(nestedValue, nestedKey),
+      ])
     );
   }
   return value;
