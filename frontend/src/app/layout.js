@@ -233,7 +233,7 @@ export default function RootLayout({ children }) {
           </aside>
 
           <div className="flex min-w-0 flex-1 flex-col bg-slate-50 dark:bg-slate-900">
-            <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/90 sm:px-6 lg:px-8">
+            <header className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 dark:border-slate-800 dark:bg-slate-900 sm:px-6 lg:px-8">
               <div className="flex min-w-0 items-center gap-3">
                 <Suspense fallback={null}>
                   <MobileNavigation />

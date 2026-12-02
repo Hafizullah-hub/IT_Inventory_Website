@@ -752,9 +752,8 @@ export default function DashboardPage() {
               </tr>
             </thead>
             <tbody
-              className={`divide-y divide-slate-200 dark:divide-slate-700 text-sm text-slate-900 dark:text-slate-100 transition-opacity duration-150 ${
-                isRefreshing || aiLoading ? 'opacity-60' : 'opacity-100'
-              }`}
+              aria-busy={isRefreshing || aiLoading}
+              className="divide-y divide-slate-200 text-sm text-slate-900 transition-none dark:divide-slate-700 dark:text-slate-100"
             >
               {initialLoading ? (
                 <tr>
