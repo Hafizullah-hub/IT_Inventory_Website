@@ -24,12 +24,13 @@ function AssetDetailContent() {
   const [asset, setAsset] = useState(null);
   const [activeTab, setActiveTab] = useState('overview');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     if (!id) return;
     AssetService.getAssetById(decodeURIComponent(id))
       .then((res) => setAsset(res.data))
-      .catch((err) => console.error(err))
+      .catch((err) => setLoadError(err.message || 'Unable to load this asset.'))
       .finally(() => setLoading(false));
   }, [id]);
 
@@ -47,8 +48,28 @@ function AssetDetailContent() {
     }
   };
 
-  if (loading) return <div className="p-8 text-slate-500">Loading asset details...</div>;
-  if (!asset) return <div className="p-8 text-red-500">Asset not found.</div>;
+  if (loading) {
+    return (
+      <div className="page-enter mx-auto max-w-5xl rounded-2xl border border-slate-200 bg-white p-8 text-sm text-slate-600 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300" role="status">
+        Loading asset details...
+      </div>
+    );
+  }
+  if (!asset) {
+    return (
+      <div className="page-enter mx-auto max-w-5xl rounded-2xl border border-slate-200 bg-white p-8 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+        <h1 className="text-lg font-bold text-slate-900 dark:text-white">
+          {loadError ? 'Asset could not be loaded' : 'Asset not found'}
+        </h1>
+        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300" role={loadError ? 'alert' : 'status'}>
+          {loadError || 'This asset may have been removed or the address may be incorrect.'}
+        </p>
+        <Link href="/" className="mt-5 inline-flex min-h-10 items-center rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-700">
+          Back to inventory
+        </Link>
+      </div>
+    );
+  }
 
   const tabs = [
     { id: 'overview', label: 'Core & Assignment' },
@@ -59,9 +80,9 @@ function AssetDetailContent() {
   const primaryPhoto = asset.photos?.find((photo) => photo.isPrimary) || asset.photos?.[0];
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="page-enter mx-auto max-w-5xl space-y-6">
       {/* Top Action Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
+      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800 sm:flex-row sm:items-center sm:p-6">
         <div className="flex min-w-0 items-center gap-4">
           {primaryPhoto ? (
             <Image
@@ -90,10 +111,10 @@ function AssetDetailContent() {
           )}
           <div className="min-w-0">
             <div className="flex items-center gap-3">
-              <span className="px-2.5 py-1 bg-blue-100 text-blue-700 font-mono text-xs font-semibold rounded">
+              <span className="rounded-lg bg-blue-50 px-2.5 py-1 font-mono text-xs font-semibold text-blue-700 dark:bg-blue-950 dark:text-blue-300">
                 {asset.core_details?.asset_no || 'No asset number'}
               </span>
-              <h1 className="text-2xl font-bold">
+              <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
                 {asset.core_details?.manufacturer} {asset.core_details?.model}
               </h1>
             </div>
@@ -106,13 +127,13 @@ function AssetDetailContent() {
         <div className="flex items-center gap-3">
           <Link
             href={`/assets/${encodeURIComponent(asset.documentId)}/edit`}
-            className="px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 text-sm font-medium rounded-lg transition"
+            className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 dark:hover:bg-slate-600"
           >
             Edit Asset
           </Link>
           <button
             onClick={handleDelete}
-            className="px-4 py-2 bg-red-50 text-red-600 hover:bg-red-100 text-sm font-medium rounded-lg transition"
+            className="inline-flex min-h-10 items-center rounded-xl border border-red-200 bg-red-50 px-4 text-sm font-semibold text-red-700 transition hover:bg-red-100 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300 dark:hover:bg-red-950/70"
           >
             Delete
           </button>
@@ -120,12 +141,12 @@ function AssetDetailContent() {
       </div>
 
       {/* Navigation Tabs */}
-      <div className="border-b border-slate-200 dark:border-slate-700 flex space-x-6">
+      <div className="flex gap-2 overflow-x-auto border-b border-slate-200 dark:border-slate-700">
         {tabs.map((tab) => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`pb-3 text-sm font-medium border-b-2 transition ${
+            className={`shrink-0 rounded-t-lg border-b-2 px-3 py-3 text-sm font-semibold transition-colors ${
               activeTab === tab.id
                 ? 'border-blue-600 text-blue-600'
                 : 'border-transparent text-slate-500 hover:text-slate-700'
@@ -245,7 +266,7 @@ function AssetDetailContent() {
 
 function DetailCard({ title, items }) {
   return (
-    <div className="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
+    <div className="interactive-card rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800 sm:p-6">
       <h3 className="text-base font-semibold text-slate-900 dark:text-white pb-4 mb-4 border-b border-slate-100 dark:border-slate-700">
         {title}
       </h3>

@@ -235,10 +235,10 @@ export default function SettingsPage() {
     'block text-xs font-bold uppercase text-slate-700 dark:text-slate-300 mb-1.5';
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 pb-12">
+    <div className="page-enter mx-auto max-w-4xl space-y-6 pb-12">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
-          <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white">
+          <h2 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
             System Settings & Preferences
           </h2>
           <p className="text-sm font-medium text-slate-600 dark:text-slate-400">
@@ -254,7 +254,7 @@ export default function SettingsPage() {
       )}
 
       {/* 1. Live System & Database Diagnostics */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-xs border border-slate-300 dark:border-slate-700 p-6">
+      <div className="interactive-surface rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-700 pb-4 mb-4">
           <div>
             <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
@@ -323,7 +323,7 @@ export default function SettingsPage() {
       {/* 2. Appearance & Default Templates */}
       <form
         onSubmit={handleSaveSettings}
-        className="bg-white dark:bg-slate-800 rounded-xl shadow-xs border border-slate-300 dark:border-slate-700 p-6 space-y-6"
+        className="interactive-surface space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800"
       >
         <div className="border-b border-slate-200 dark:border-slate-700 pb-4">
           <h3 className="text-base font-extrabold text-slate-900 dark:text-white">

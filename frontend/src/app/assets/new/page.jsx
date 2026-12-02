@@ -259,7 +259,7 @@ function Section({ section, open, onToggle, errorCount, children }) {
   return (
     <section
       aria-labelledby={headingId}
-      className="border border-slate-300 dark:border-slate-700 rounded-xl"
+      className="interactive-surface rounded-2xl border border-slate-200 dark:border-slate-700"
     >
       <h3 id={headingId} className="m-0">
         <button
@@ -267,7 +267,7 @@ function Section({ section, open, onToggle, errorCount, children }) {
           onClick={onToggle}
           aria-expanded={open}
           aria-controls={panelId}
-          className="w-full flex items-center justify-between gap-3 px-5 py-4 text-left cursor-pointer rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="flex min-h-16 w-full items-center justify-between gap-3 rounded-2xl px-5 py-4 text-left cursor-pointer transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:hover:bg-slate-700/40"
         >
           <span>
             <span className="block text-base font-bold text-slate-900 dark:text-white">
@@ -564,7 +564,7 @@ export default function NewAssetPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto pb-12">
+    <div className="page-enter mx-auto max-w-5xl pb-12">
       {/* Header */}
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
@@ -580,7 +580,7 @@ export default function NewAssetPage() {
           >
             &larr; Back to inventory
           </Link>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white mt-1">Register new IT asset</h2>
+          <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Register new IT asset</h2>
           <p className="text-sm text-slate-700 dark:text-slate-300 mt-1">
             Fields with a chevron suggest common values. You can also type your own.
           </p>
@@ -689,7 +689,7 @@ export default function NewAssetPage() {
           e.preventDefault();
           submit('exit');
         }}
-        className="space-y-4 bg-white dark:bg-slate-800 p-4 sm:p-8 rounded-xl shadow-xs border border-slate-300 dark:border-slate-700"
+        className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800 sm:p-8"
       >
         {/* 1. Core */}
         <Section section={SECTIONS[0]} open={!!open.core_details} onToggle={() => toggleSection('core_details')} errorCount={errorCountFor('core_details')}>

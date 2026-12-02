@@ -14,17 +14,17 @@ function VisualAnalyticsSkeleton() {
         <div
           key={cardIndex}
           aria-hidden="true"
-          className="min-h-96 space-y-4 rounded-xl border border-slate-300 bg-white p-5 dark:border-slate-700 dark:bg-slate-800"
+          className="min-h-96 space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800"
         >
-          <div className="h-4 w-2/5 rounded bg-slate-200 dark:bg-slate-700" />
+          <div className="loading-shimmer h-4 w-2/5 rounded" />
           {Array.from({ length: 8 }, (_, rowIndex) => (
             <div key={rowIndex}>
               <div
-                className={`h-3 rounded bg-slate-200 dark:bg-slate-700 ${
+                className={`loading-shimmer h-3 rounded ${
                   rowIndex % 2 ? 'w-2/3' : 'w-1/2'
                 }`}
               />
-              <div className="mt-2 h-2 rounded bg-slate-100 dark:bg-slate-700/70" />
+              <div className="loading-shimmer mt-2 h-2 rounded opacity-70" />
             </div>
           ))}
         </div>
@@ -327,15 +327,15 @@ export default function DashboardPage() {
     })}`;
 
   return (
-    <div className="space-y-6">
+    <div className="page-enter space-y-6">
       {/* Header with Analytics Toggle */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white">
+          <h2 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
             Hardware & Software Assets
           </h2>
-          <p className="text-sm font-medium text-slate-700 dark:text-slate-300 mt-0.5">
-            Enterprise IT Asset Overview & Search
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+            Monitor, find, and manage your organization&apos;s IT inventory.
           </p>
         </div>
 
@@ -343,7 +343,7 @@ export default function DashboardPage() {
           <button
             type="button"
             onClick={() => setShowAnalytics((prev) => !prev)}
-            className={`px-3.5 py-2 rounded-lg text-xs font-bold border transition cursor-pointer ${
+            className={`min-h-10 rounded-xl px-3.5 py-2 text-xs font-bold border transition-colors cursor-pointer ${
               showAnalytics
                 ? 'bg-indigo-50 text-indigo-700 border-indigo-300 dark:bg-indigo-950 dark:text-indigo-300 dark:border-indigo-800'
                 : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700'
@@ -355,16 +355,22 @@ export default function DashboardPage() {
       </div>
 
       {/* Keep AI search above analytics, which are populated asynchronously. */}
-      <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-xs border-2 border-indigo-200 dark:border-indigo-900">
+      <div className="interactive-card rounded-2xl border border-indigo-200 bg-white p-5 shadow-sm dark:border-indigo-900 dark:bg-slate-800">
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-2">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-300">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-4 w-4" stroke="currentColor" strokeWidth="1.8">
+                <path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" strokeLinejoin="round" />
+                <path d="m19 16 .8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z" strokeLinejoin="round" />
+              </svg>
+            </span>
             <span className="text-xs font-extrabold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">
               AI Natural Language Inventory Search
             </span>
             <button
               type="button"
               onClick={() => setShowAiHelp((prev) => !prev)}
-              className="text-[11px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 transition cursor-pointer"
+              className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-indigo-700 transition hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 dark:hover:bg-indigo-900 cursor-pointer"
             >
               {showAiHelp ? 'Hide Search Guide' : 'Search Guide'}
             </button>
@@ -424,7 +430,7 @@ export default function DashboardPage() {
           <button
             type="submit"
             disabled={aiLoading || !aiPrompt.trim()}
-            className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg disabled:opacity-50 transition cursor-pointer shrink-0"
+            className="min-h-11 shrink-0 rounded-xl bg-indigo-600 px-6 py-2.5 text-xs font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-indigo-700 hover:shadow-md active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {aiLoading ? 'Analyzing Query...' : 'Ask AI'}
           </button>
@@ -437,7 +443,7 @@ export default function DashboardPage() {
               key={item}
               type="button"
               onClick={() => handleAiSearch(null, item)}
-              className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600 border border-slate-300 dark:border-slate-600 transition cursor-pointer"
+              className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600 cursor-pointer"
             >
               {item}
             </button>
@@ -459,8 +465,8 @@ export default function DashboardPage() {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-xs border border-slate-300 dark:border-slate-700">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="metric-card interactive-card rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
             <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Total Assets
             </p>
@@ -472,7 +478,7 @@ export default function DashboardPage() {
             </p>
           </div>
 
-          <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-xs border border-slate-300 dark:border-slate-700">
+          <div className="metric-card interactive-card rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
             <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Total Asset Value
             </p>
@@ -484,7 +490,7 @@ export default function DashboardPage() {
             </p>
           </div>
 
-          <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-xs border border-slate-300 dark:border-slate-700">
+          <div className="metric-card interactive-card rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
             <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Laptops & Desktops
             </p>
@@ -496,7 +502,7 @@ export default function DashboardPage() {
             </p>
           </div>
 
-          <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-xs border border-slate-300 dark:border-slate-700">
+          <div className="metric-card interactive-card rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
             <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Assigned Assets
             </p>
@@ -527,7 +533,7 @@ export default function DashboardPage() {
         />
       )}
       {showAnalytics && !initialLoading && overallStats.totalAssets === 0 && (
-        <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-xs border border-slate-300 dark:border-slate-700">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
           <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300">
             Visual Analytics
           </h3>
@@ -543,7 +549,7 @@ export default function DashboardPage() {
       )}
 
       {/* Standard Search & Filter Bar (With Heuristic #3 Clear Input & Heuristic #7 '/' Shortcut Badge) */}
-      <div className="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-xs border border-slate-300 dark:border-slate-700 grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800 grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="md:col-span-2 relative">
           <input
             ref={keywordInputRef}
@@ -611,7 +617,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Table Toolbar Directly Above the List (Heuristic #1 Visibility of Active Filters & #3 User Control) */}
-      <div className="bg-white dark:bg-slate-800 px-4 py-3 rounded-xl shadow-xs border border-slate-300 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm dark:border-slate-700 dark:bg-slate-800 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-extrabold text-slate-900 dark:text-white mr-1">
             Showing {assets.length} of {pagination.total} matching assets
@@ -730,9 +736,9 @@ export default function DashboardPage() {
       )}
 
       {/* Data Table */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-xs border border-slate-300 dark:border-slate-700 overflow-hidden">
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="w-full min-w-[900px] border-collapse text-left">
             <thead>
               <tr className="bg-slate-200/70 dark:bg-slate-700 border-b border-slate-300 dark:border-slate-600 text-xs uppercase text-slate-900 dark:text-slate-100 font-bold tracking-wider">
                 <th className="py-3.5 px-4">Photo</th>
@@ -752,8 +758,21 @@ export default function DashboardPage() {
             >
               {initialLoading ? (
                 <tr>
-                  <td colSpan="8" className="py-8 text-center font-medium text-slate-700 dark:text-slate-300">
-                    Loading assets...
+                  <td colSpan="8" className="px-5 py-8">
+                    <div className="space-y-4" role="status" aria-label="Loading assets">
+                      {Array.from({ length: 5 }, (_, rowIndex) => (
+                        <div key={rowIndex} className="flex items-center gap-4">
+                          <div className="loading-shimmer h-12 w-14 shrink-0 rounded-lg" />
+                          <div className="min-w-0 flex-1 space-y-2">
+                            <div className="loading-shimmer h-3 w-1/4 rounded" />
+                            <div className="loading-shimmer h-3 w-2/5 rounded opacity-70" />
+                          </div>
+                          <div className="loading-shimmer hidden h-3 w-1/6 rounded md:block" />
+                          <div className="loading-shimmer hidden h-3 w-1/6 rounded lg:block" />
+                        </div>
+                      ))}
+                      <span className="sr-only">Loading assets...</span>
+                    </div>
                   </td>
                 </tr>
               ) : inventoryError ? (
