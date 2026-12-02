@@ -1,9 +1,10 @@
 // frontend/src/app/page.js
 'use client';
 
-import { memo, useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { Suspense, memo, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { AssetService } from '../services/api';
 import PhotoGrid from './assets/PhotoGrid';
 
@@ -40,6 +41,36 @@ const VisualAnalytics = dynamic(() => import('./assets/VisualAnalytics'), {
 
 const ROWS_PER_PAGE = [10, 20, 50];
 const TABLE_ROW_HEIGHT = 112;
+
+function InventoryRefreshWatcher({ onRefresh }) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const refreshToken = searchParams.get('refreshInventory');
+  const hasStartedFetchRef = useRef(false);
+  const handledRefreshTokenRef = useRef(null);
+
+  useEffect(() => {
+    if (!hasStartedFetchRef.current) {
+      hasStartedFetchRef.current = true;
+      if (refreshToken) {
+        handledRefreshTokenRef.current = refreshToken;
+        onRefresh();
+        router.replace('/', { scroll: false });
+      } else {
+        onRefresh();
+      }
+      return;
+    }
+
+    if (!refreshToken || handledRefreshTokenRef.current === refreshToken) return;
+
+    handledRefreshTokenRef.current = refreshToken;
+    onRefresh();
+    router.replace('/', { scroll: false });
+  }, [onRefresh, refreshToken, router]);
+
+  return null;
+}
 
 function calculateFallbackStats(items, totalCount) {
   const totalValue = items.reduce((sum, asset) => sum + (Number(asset.procurement?.amount) || 0), 0);
@@ -262,7 +293,6 @@ export default function DashboardPage() {
 
   const keywordInputRef = useRef(null);
   const tableContainerRef = useRef(null);
-  const hasStartedInitialFetchRef = useRef(false);
 
   // Standard Filter States
   const [search, setSearch] = useState('');
@@ -380,12 +410,6 @@ export default function DashboardPage() {
       setIsRefreshing(false);
     }
   }, []);
-
-  useEffect(() => {
-    if (hasStartedInitialFetchRef.current) return;
-    hasStartedInitialFetchRef.current = true;
-    fetchInventory();
-  }, [fetchInventory]);
 
   const handlePageChange = (nextPage) => {
     setCurrentPage(Math.max(1, Math.min(nextPage, pageCount)));
@@ -510,6 +534,10 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
+      <Suspense fallback={null}>
+        <InventoryRefreshWatcher onRefresh={fetchInventory} />
+      </Suspense>
+
       {/* Header with Analytics Toggle */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>

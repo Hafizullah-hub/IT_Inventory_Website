@@ -485,7 +485,7 @@ export default function NewAssetPage() {
         setTimeout(() => focusField('core_details.asset_no'), 0);
       } else {
         skipGuard.current = true;
-        router.push('/');
+        router.push(`/?refreshInventory=${Date.now()}`);
       }
     } catch (err) {
       console.error('Create asset failed:', err);
