@@ -564,7 +564,7 @@ export default function NewAssetPage() {
   }
 
   return (
-    <div className="page-enter mx-auto max-w-5xl pb-12">
+    <div className="mx-auto max-w-5xl pb-12">
       {/* Header */}
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>

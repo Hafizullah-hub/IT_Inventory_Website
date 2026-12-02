@@ -50,14 +50,14 @@ function AssetDetailContent() {
 
   if (loading) {
     return (
-      <div className="page-enter mx-auto max-w-5xl rounded-2xl border border-slate-200 bg-white p-8 text-sm text-slate-600 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300" role="status">
+      <div className="mx-auto max-w-5xl rounded-2xl border border-slate-200 bg-white p-8 text-sm text-slate-600 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300" role="status">
         Loading asset details...
       </div>
     );
   }
   if (!asset) {
     return (
-      <div className="page-enter mx-auto max-w-5xl rounded-2xl border border-slate-200 bg-white p-8 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+      <div className="mx-auto max-w-5xl rounded-2xl border border-slate-200 bg-white p-8 shadow-sm dark:border-slate-700 dark:bg-slate-800">
         <h1 className="text-lg font-bold text-slate-900 dark:text-white">
           {loadError ? 'Asset could not be loaded' : 'Asset not found'}
         </h1>
@@ -80,7 +80,7 @@ function AssetDetailContent() {
   const primaryPhoto = asset.photos?.find((photo) => photo.isPrimary) || asset.photos?.[0];
 
   return (
-    <div className="page-enter mx-auto max-w-5xl space-y-6">
+    <div className="mx-auto max-w-5xl space-y-6">
       {/* Top Action Header */}
       <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800 sm:flex-row sm:items-center sm:p-6">
         <div className="flex min-w-0 items-center gap-4">

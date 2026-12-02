@@ -308,7 +308,7 @@ function EditAssetContent() {
 
   if (loading) {
     return (
-      <div className="page-enter mx-auto max-w-5xl rounded-2xl border border-slate-200 bg-white p-8 text-slate-600 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300" role="status">
+      <div className="mx-auto max-w-5xl rounded-2xl border border-slate-200 bg-white p-8 text-slate-600 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300" role="status">
         Loading asset for editing...
       </div>
     );
@@ -316,7 +316,7 @@ function EditAssetContent() {
 
   if (loadError || !formData) {
     return (
-      <div className="page-enter mx-auto max-w-2xl rounded-2xl border border-red-300 bg-red-50 p-6 dark:border-red-800 dark:bg-red-950/40">
+      <div className="mx-auto max-w-2xl rounded-2xl border border-red-300 bg-red-50 p-6 dark:border-red-800 dark:bg-red-950/40">
         <h2 className="text-lg font-bold text-red-800 dark:text-red-300">
           {loadError === 'Asset not found' ? 'Asset not found' : 'Could not load this asset'}
         </h2>
@@ -353,7 +353,7 @@ function EditAssetContent() {
   );
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="page-enter mx-auto max-w-5xl space-y-6 pb-12">
+    <form onSubmit={handleSubmit} noValidate className="mx-auto max-w-5xl space-y-6 pb-12">
       <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">

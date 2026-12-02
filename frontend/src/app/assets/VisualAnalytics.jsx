@@ -15,7 +15,7 @@ export default function VisualAnalytics({
   const byType = overallStats.analytics?.byType || [];
 
   return (
-    <div className="page-enter grid grid-cols-1 gap-4 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
       <div className="interactive-card min-h-96 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300">
@@ -57,7 +57,7 @@ export default function VisualAnalytics({
                 </div>
                 <div className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-blue-600 dark:bg-blue-500 rounded-full transition-all duration-300"
+                    className="h-full rounded-full bg-blue-600 dark:bg-blue-500"
                     style={{ width: `${Math.max(pct, 4)}%` }}
                   />
                 </div>
@@ -103,7 +103,7 @@ export default function VisualAnalytics({
                 </div>
                 <div className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-indigo-600 dark:bg-indigo-500 rounded-full transition-all duration-300"
+                    className="h-full rounded-full bg-indigo-600 dark:bg-indigo-500"
                     style={{ width: `${Math.max(pct, 4)}%` }}
                   />
                 </div>
@@ -152,7 +152,7 @@ export default function VisualAnalytics({
                 </div>
                 <div className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-emerald-600 dark:bg-emerald-500 rounded-full transition-all duration-300"
+                    className="h-full rounded-full bg-emerald-600 dark:bg-emerald-500"
                     style={{ width: `${Math.max(pct, 4)}%` }}
                   />
                 </div>

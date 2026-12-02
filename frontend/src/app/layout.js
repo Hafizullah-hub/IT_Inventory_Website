@@ -82,7 +82,7 @@ function NavigationItems({ onNavigate }) {
             : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
         }`}
       >
-        <span className={`transition-transform duration-150 group-hover:scale-105 ${active ? 'text-blue-600 dark:text-blue-300' : 'text-slate-400 dark:text-slate-500'}`}>
+        <span className={`${active ? 'text-blue-600 dark:text-blue-300' : 'text-slate-400 dark:text-slate-500'}`}>
           <NavIcon name={item.icon} />
         </span>
         {item.label}
@@ -185,7 +185,7 @@ function HeaderActions() {
   return (
     <Link
       href="/assets/new"
-      className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white shadow-sm shadow-blue-900/15 transition hover:-translate-y-0.5 hover:bg-blue-700 hover:shadow-md active:translate-y-0"
+      className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white shadow-sm shadow-blue-900/15 transition-colors hover:bg-blue-700"
     >
       <span aria-hidden="true" className="text-lg leading-none">+</span>
       <span className="hidden sm:inline">New asset</span>

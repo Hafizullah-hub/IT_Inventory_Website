@@ -235,7 +235,7 @@ export default function SettingsPage() {
     'block text-xs font-bold uppercase text-slate-700 dark:text-slate-300 mb-1.5';
 
   return (
-    <div className="page-enter mx-auto max-w-4xl space-y-6 pb-12">
+    <div className="mx-auto max-w-4xl space-y-6 pb-12">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
           <h2 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">

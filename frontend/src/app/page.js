@@ -327,7 +327,7 @@ export default function DashboardPage() {
     })}`;
 
   return (
-    <div className="page-enter space-y-6">
+    <div className="space-y-6">
       {/* Header with Analytics Toggle */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -430,7 +430,7 @@ export default function DashboardPage() {
           <button
             type="submit"
             disabled={aiLoading || !aiPrompt.trim()}
-            className="min-h-11 shrink-0 rounded-xl bg-indigo-600 px-6 py-2.5 text-xs font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-indigo-700 hover:shadow-md active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-11 shrink-0 rounded-xl bg-indigo-600 px-6 py-2.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {aiLoading ? 'Analyzing Query...' : 'Ask AI'}
           </button>
