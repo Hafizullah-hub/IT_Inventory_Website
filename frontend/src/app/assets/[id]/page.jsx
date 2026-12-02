@@ -42,7 +42,7 @@ function AssetDetailContent() {
     if (!confirm(`Are you sure you want to delete ${assetLabel}?`)) return;
     try {
       await AssetService.deleteAsset(asset.documentId);
-      router.push('/');
+      router.push(`/?refreshInventory=${Date.now()}`);
     } catch (err) {
       alert(err.message);
     }
