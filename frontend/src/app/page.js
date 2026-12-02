@@ -825,7 +825,7 @@ export default function DashboardPage() {
                   return (
                     <tr
                       key={asset.documentId}
-                      className="hover:bg-blue-50/50 dark:hover:bg-slate-700/40 transition"
+                      className="h-28 hover:bg-blue-50/50 dark:hover:bg-slate-700/40 transition"
                     >
                       <td className="py-3.5 px-4">
                         <Link
@@ -842,22 +842,34 @@ export default function DashboardPage() {
                         </Link>
                       </td>
                       <td className="py-3.5 px-4 font-bold text-blue-700 dark:text-blue-400">
-                        <Link href={`/assets/${encodeURIComponent(asset.documentId)}`} className="hover:underline">
+                        <Link
+                          href={`/assets/${encodeURIComponent(asset.documentId)}`}
+                          className="block truncate hover:underline"
+                          title={asset.core_details?.asset_no || 'No asset number'}
+                        >
                           {asset.core_details?.asset_no || 'No asset number'}
                         </Link>
                       </td>
                       <td className="py-3.5 px-4">
-                        <div className="font-bold text-slate-900 dark:text-white">
+                        <div
+                          className="truncate font-bold text-slate-900 dark:text-white"
+                          title={`${asset.core_details?.manufacturer || ''} ${asset.core_details?.model || ''}`.trim()}
+                        >
                           {asset.core_details?.manufacturer} {asset.core_details?.model}
                         </div>
-                        <div className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                        <div
+                          className="truncate text-xs font-semibold text-slate-700 dark:text-slate-300"
+                          title={asset.core_details?.type || ''}
+                        >
                           {asset.core_details?.type}
                         </div>
                       </td>
                       <td className="py-3.5 px-4 font-mono text-xs font-bold text-slate-900 dark:text-slate-200">
                         {serial ? (
-                          <div className="flex items-center gap-1.5">
-                            <span>{serial}</span>
+                          <div className="flex min-w-0 items-center gap-1.5 whitespace-nowrap">
+                            <span className="truncate" title={serial}>
+                              {serial}
+                            </span>
                             <button
                               type="button"
                               onClick={() => handleCopySerial(asset.documentId, serial)}
@@ -867,7 +879,7 @@ export default function DashboardPage() {
                                 isCopied
                                   ? 'bg-emerald-100 text-emerald-700 border-emerald-300 dark:bg-emerald-900/50 dark:text-emerald-300 dark:border-emerald-700'
                                   : 'bg-slate-100 text-slate-600 border-slate-300 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-300 dark:bg-slate-700 dark:text-slate-300 dark:border-slate-600 dark:hover:bg-slate-600'
-                              }`}
+                              } shrink-0`}
                             >
                               {isCopied ? (
                                 <svg
@@ -904,27 +916,42 @@ export default function DashboardPage() {
                         )}
                       </td>
                       <td className="py-3.5 px-4">
-                        <div className="font-bold text-slate-900 dark:text-white">
+                        <div
+                          className="truncate font-bold text-slate-900 dark:text-white"
+                          title={asset.assignment?.user || 'Unassigned'}
+                        >
                           {asset.assignment?.user || 'Unassigned'}
                         </div>
-                        <div className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                        <div
+                          className="truncate text-xs font-semibold text-slate-700 dark:text-slate-300"
+                          title={asset.assignment?.location || ''}
+                        >
                           {asset.assignment?.location}
                         </div>
                       </td>
                       <td className="py-3.5 px-4">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 dark:bg-slate-700 text-blue-900 dark:text-slate-100">
+                        <span
+                          className="inline-flex max-w-full truncate items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-bold text-blue-900 dark:bg-slate-700 dark:text-slate-100"
+                          title={asset.assignment?.dept || 'N/A'}
+                        >
                           {asset.assignment?.dept || 'N/A'}
                         </span>
                       </td>
                       <td className="py-3.5 px-4 text-xs">
-                        <div className="font-bold text-slate-900 dark:text-white">
+                        <div
+                          className="truncate font-bold text-slate-900 dark:text-white"
+                          title={asset.software?.os?.name || 'No OS'}
+                        >
                           {asset.software?.os?.name || 'No OS'}
                         </div>
-                        <div className="font-semibold text-slate-700 dark:text-slate-300">
+                        <div
+                          className="truncate font-semibold text-slate-700 dark:text-slate-300"
+                          title={`${asset.hardware?.processor || '-'} / ${asset.hardware?.ram || '-'}`}
+                        >
                           {asset.hardware?.processor || '-'} / {asset.hardware?.ram || '-'}
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 text-right space-x-3">
+                      <td className="whitespace-nowrap py-3.5 px-4 text-right space-x-3">
                         <Link
                           href={`/assets/${encodeURIComponent(asset.documentId)}`}
                           className="text-blue-700 dark:text-blue-400 hover:underline text-xs font-bold"
