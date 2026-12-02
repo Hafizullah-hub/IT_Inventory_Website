@@ -832,9 +832,12 @@ exports.getPhoto = async (req, res, next) => {
 
   res.set({
     'Content-Type': 'image/webp',
-    'Cache-Control': 'private, max-age=31536000, immutable',
+    'Cache-Control': 'public, max-age=31536000, immutable',
+    ETag: `"${file._id}"`,
     'X-Content-Type-Options': 'nosniff',
   });
+  if (req.fresh) return res.status(304).end();
+
   const stream = bucket.openDownloadStream(file._id);
   stream.on('error', (error) => {
     if (res.headersSent) return res.destroy(error);

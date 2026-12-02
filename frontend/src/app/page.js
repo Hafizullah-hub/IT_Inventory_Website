@@ -1,7 +1,7 @@
 // frontend/src/app/page.js
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { memo, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { AssetService } from '../services/api';
@@ -38,9 +38,208 @@ const VisualAnalytics = dynamic(() => import('./assets/VisualAnalytics'), {
   loading: () => <VisualAnalyticsSkeleton />,
 });
 
+const ROWS_PER_PAGE = [10, 20, 50];
+const TABLE_ROW_HEIGHT = 112;
+
+function calculateFallbackStats(items, totalCount) {
+  const totalValue = items.reduce((sum, asset) => sum + (Number(asset.procurement?.amount) || 0), 0);
+  const workstations = items.filter((asset) =>
+    ['Laptop', 'Desktop'].includes(asset.core_details?.type)
+  ).length;
+  const assigned = items.filter(
+    (asset) => asset.assignment?.user && asset.assignment.user !== 'Unassigned'
+  ).length;
+
+  const deptMap = {};
+  const brandMap = {};
+  const typeMap = {};
+
+  items.forEach((asset) => {
+    const amount = Number(asset.procurement?.amount) || 0;
+    const department = asset.assignment?.dept || 'Unassigned';
+    const brand = asset.core_details?.manufacturer || 'Other';
+    const type = asset.core_details?.type || 'Other';
+
+    deptMap[department] = {
+      name: department,
+      count: (deptMap[department]?.count || 0) + 1,
+      value: (deptMap[department]?.value || 0) + amount,
+    };
+    brandMap[brand] = {
+      name: brand,
+      count: (brandMap[brand]?.count || 0) + 1,
+      value: (brandMap[brand]?.value || 0) + amount,
+    };
+    typeMap[type] = {
+      name: type,
+      count: (typeMap[type]?.count || 0) + 1,
+      value: (typeMap[type]?.value || 0) + amount,
+    };
+  });
+
+  return {
+    totalAssets: totalCount ?? items.length,
+    totalValue,
+    workstations,
+    assigned,
+    analytics: {
+      byDept: Object.values(deptMap).sort((left, right) => right.value - left.value),
+      byBrand: Object.values(brandMap).sort((left, right) => right.count - left.count),
+      byType: Object.values(typeMap).sort((left, right) => right.count - left.count),
+    },
+  };
+}
+
+const AssetTableRow = memo(function AssetTableRow({ asset, isCopied, onCopy }) {
+  const serial = asset.core_details?.serial;
+
+  return (
+    <tr className="h-28 transition-colors hover:bg-blue-50/50 dark:hover:bg-slate-700/40">
+      <td className="py-3.5 px-4">
+        <Link
+          href={`/assets/${encodeURIComponent(asset.documentId)}`}
+          aria-label={`View photos for ${asset.core_details?.asset_no || 'asset'}`}
+        >
+          <PhotoGrid
+            photos={asset.photos || []}
+            variant="list"
+            legacyImageId={asset.imageId}
+            documentId={asset.documentId}
+            altPrefix={`${asset.core_details?.manufacturer || 'Asset'} ${asset.core_details?.model || ''}`}
+          />
+        </Link>
+      </td>
+      <td className="py-3.5 px-4 font-bold text-blue-700 dark:text-blue-400">
+        <Link
+          href={`/assets/${encodeURIComponent(asset.documentId)}`}
+          className="block truncate hover:underline"
+          title={asset.core_details?.asset_no || 'No asset number'}
+        >
+          {asset.core_details?.asset_no || 'No asset number'}
+        </Link>
+      </td>
+      <td className="py-3.5 px-4">
+        <div
+          className="truncate font-bold text-slate-900 dark:text-white"
+          title={`${asset.core_details?.manufacturer || ''} ${asset.core_details?.model || ''}`.trim()}
+        >
+          {asset.core_details?.manufacturer} {asset.core_details?.model}
+        </div>
+        <div
+          className="truncate text-xs font-semibold text-slate-700 dark:text-slate-300"
+          title={asset.core_details?.type || ''}
+        >
+          {asset.core_details?.type}
+        </div>
+      </td>
+      <td className="py-3.5 px-4 font-mono text-xs font-bold text-slate-900 dark:text-slate-200">
+        {serial ? (
+          <div className="flex min-w-0 items-center gap-1.5 whitespace-nowrap">
+            <span className="truncate" title={serial}>{serial}</span>
+            <button
+              type="button"
+              onClick={() => onCopy(asset.documentId, serial)}
+              title={isCopied ? 'Copied!' : 'Copy Serial Number'}
+              aria-label="Copy Serial Number"
+              className={`shrink-0 rounded-md border p-1.5 transition-colors cursor-pointer ${
+                isCopied
+                  ? 'bg-emerald-100 text-emerald-700 border-emerald-300 dark:bg-emerald-900/50 dark:text-emerald-300 dark:border-emerald-700'
+                  : 'bg-slate-100 text-slate-600 border-slate-300 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-300 dark:bg-slate-700 dark:text-slate-300 dark:border-slate-600 dark:hover:bg-slate-600'
+              }`}
+            >
+              {isCopied ? (
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="h-3.5 w-3.5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              ) : (
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="h-3.5 w-3.5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                </svg>
+              )}
+            </button>
+          </div>
+        ) : (
+          '-'
+        )}
+      </td>
+      <td className="py-3.5 px-4">
+        <div
+          className="truncate font-bold text-slate-900 dark:text-white"
+          title={asset.assignment?.user || 'Unassigned'}
+        >
+          {asset.assignment?.user || 'Unassigned'}
+        </div>
+        <div
+          className="truncate text-xs font-semibold text-slate-700 dark:text-slate-300"
+          title={asset.assignment?.location || ''}
+        >
+          {asset.assignment?.location}
+        </div>
+      </td>
+      <td className="py-3.5 px-4">
+        <span
+          className="inline-flex max-w-full truncate items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-bold text-blue-900 dark:bg-slate-700 dark:text-slate-100"
+          title={asset.assignment?.dept || 'N/A'}
+        >
+          {asset.assignment?.dept || 'N/A'}
+        </span>
+      </td>
+      <td className="py-3.5 px-4 text-xs">
+        <div
+          className="truncate font-bold text-slate-900 dark:text-white"
+          title={asset.software?.os?.name || 'No OS'}
+        >
+          {asset.software?.os?.name || 'No OS'}
+        </div>
+        <div
+          className="truncate font-semibold text-slate-700 dark:text-slate-300"
+          title={`${asset.hardware?.processor || '-'} / ${asset.hardware?.ram || '-'}`}
+        >
+          {asset.hardware?.processor || '-'} / {asset.hardware?.ram || '-'}
+        </div>
+      </td>
+      <td className="whitespace-nowrap py-3.5 px-4 text-right space-x-3">
+        <Link
+          href={`/assets/${encodeURIComponent(asset.documentId)}`}
+          className="text-blue-700 dark:text-blue-400 hover:underline text-xs font-bold"
+          aria-label={`View asset ${asset.core_details?.asset_no || asset.documentId}`}
+        >
+          View
+        </Link>
+        <Link
+          href={`/assets/${encodeURIComponent(asset.documentId)}/edit`}
+          className="text-slate-800 dark:text-slate-200 hover:underline text-xs font-bold"
+        >
+          Edit
+        </Link>
+      </td>
+    </tr>
+  );
+});
+
 export default function DashboardPage() {
-  const [assets, setAssets] = useState([]);
-  const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
+  const [allAssets, setAllAssets] = useState([]);
+  const [aiAssets, setAiAssets] = useState([]);
+  const [currentPage, setCurrentPage] = useState(1);
 
   // Overall Stats (Always locked to full inventory)
   const [overallStats, setOverallStats] = useState({
@@ -54,7 +253,6 @@ export default function DashboardPage() {
   const [initialLoading, setInitialLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Rows Per Page Control Above the List
   const [limit, setLimit] = useState(10);
 
   // Analytics, Help Guide & Export UI states
@@ -62,10 +260,9 @@ export default function DashboardPage() {
   const [showAiHelp, setShowAiHelp] = useState(false);
   const [exportingExcel, setExportingExcel] = useState(false);
 
-  // Cache & Refs
-  const overallCacheRef = useRef(null);
-  const skipNextEffectRef = useRef(false);
   const keywordInputRef = useRef(null);
+  const tableContainerRef = useRef(null);
+  const hasStartedInitialFetchRef = useRef(false);
 
   // Standard Filter States
   const [search, setSearch] = useState('');
@@ -95,7 +292,8 @@ export default function DashboardPage() {
   useEffect(() => {
     try {
       const savedLimit = localStorage.getItem('it_inventory_table_limit');
-      if (savedLimit) setLimit(Number(savedLimit));
+      const parsedLimit = Number(savedLimit);
+      if (ROWS_PER_PAGE.includes(parsedLimit)) setLimit(parsedLimit);
 
       const savedPrefs = localStorage.getItem('it_inventory_prefs');
       if (savedPrefs) {
@@ -122,106 +320,114 @@ export default function DashboardPage() {
 
   const hasActiveFilter = Boolean(isAiFiltered || search.trim() || dept || type);
 
-  const calculateFallbackStats = (items, totalCount) => {
-    const totalValue = items.reduce((sum, a) => sum + (Number(a.procurement?.amount) || 0), 0);
-    const workstations = items.filter((a) =>
-      ['Laptop', 'Desktop'].includes(a.core_details?.type)
-    ).length;
-    const assigned = items.filter(
-      (a) => a.assignment?.user && a.assignment.user !== 'Unassigned'
-    ).length;
+  const filteredAssets = useMemo(() => {
+    const source = isAiFiltered ? aiAssets : allAssets;
+    if (isAiFiltered) return source;
 
-    const deptMap = {};
-    const brandMap = {};
-    const typeMap = {};
+    const terms = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const normalizedDept = dept.trim().toLowerCase();
+    const normalizedType = type.trim().toLowerCase();
 
-    items.forEach((a) => {
-      const amt = Number(a.procurement?.amount) || 0;
-      const d = a.assignment?.dept || 'Unassigned';
-      const b = a.core_details?.manufacturer || 'Other';
-      const t = a.core_details?.type || 'Other';
+    return source.filter((asset) => {
+      const searchableValues = [
+        asset.documentId,
+        asset.core_details?.asset_no,
+        asset.core_details?.serial,
+        asset.core_details?.manufacturer,
+        asset.core_details?.model,
+        asset.core_details?.comp_name,
+        asset.assignment?.user,
+      ]
+        .filter(Boolean)
+        .map((value) => String(value).toLowerCase());
 
-      deptMap[d] = { name: d, count: (deptMap[d]?.count || 0) + 1, value: (deptMap[d]?.value || 0) + amt };
-      brandMap[b] = { name: b, count: (brandMap[b]?.count || 0) + 1, value: (brandMap[b]?.value || 0) + amt };
-      typeMap[t] = { name: t, count: (typeMap[t]?.count || 0) + 1, value: (typeMap[t]?.value || 0) + amt };
+      const matchesSearch = terms.every((term) =>
+        searchableValues.some((value) => value.includes(term))
+      );
+      const matchesDept =
+        !normalizedDept || asset.assignment?.dept?.toLowerCase() === normalizedDept;
+      const matchesType =
+        !normalizedType || asset.core_details?.type?.toLowerCase() === normalizedType;
+
+      return matchesSearch && matchesDept && matchesType;
     });
+  }, [allAssets, aiAssets, isAiFiltered, search, dept, type]);
 
-    return {
-      totalAssets: totalCount ?? items.length,
-      totalValue,
-      workstations,
-      assigned,
-      analytics: {
-        byDept: Object.values(deptMap).sort((x, y) => y.value - x.value),
-        byBrand: Object.values(brandMap).sort((x, y) => y.count - x.count),
-        byType: Object.values(typeMap).sort((x, y) => y.count - x.count),
-      },
-    };
-  };
-
-  const fetchInventory = useCallback(
-    async (page = 1, customFilters = null) => {
-      const activeSearch = customFilters ? customFilters.search : search;
-      const activeDept = customFilters ? customFilters.dept : dept;
-      const activeType = customFilters ? customFilters.type : type;
-      const activeLimit = customFilters?.limit || limit;
-      const isUnfiltered = !activeSearch.trim() && !activeDept && !activeType;
-
-      setIsRefreshing(true);
-      setInventoryError('');
-      setIsAiFiltered(false);
-      setActiveAiQuery('');
-
-      try {
-        const response = await AssetService.getAssets({
-          page,
-          limit: activeLimit,
-          search: activeSearch,
-          dept: activeDept,
-          type: activeType,
-        });
-        const items = response.data || [];
-        const pag = response.pagination || { page: 1, pages: 1, total: items.length };
-
-        setAssets(items);
-        setPagination(pag);
-
-        if (isUnfiltered) {
-          const computedStats = response.stats || calculateFallbackStats(items, pag.total);
-          setOverallStats(computedStats);
-
-          if (page === 1) {
-            overallCacheRef.current = {
-              assets: items,
-              pagination: pag,
-              stats: computedStats,
-              limit: activeLimit,
-            };
-          }
-        }
-      } catch (error) {
-        setInventoryError(error.message);
-      } finally {
-        setInitialLoading(false);
-        setIsRefreshing(false);
-      }
-    },
-    [search, dept, type, limit]
+  const pageCount = Math.max(1, Math.ceil(filteredAssets.length / limit));
+  const page = Math.min(currentPage, pageCount);
+  const pagination = { page, pages: pageCount, total: filteredAssets.length };
+  const assets = useMemo(
+    () => filteredAssets.slice((page - 1) * limit, page * limit),
+    [filteredAssets, page, limit]
   );
 
-  useEffect(() => {
-    if (skipNextEffectRef.current) {
-      skipNextEffectRef.current = false;
-      return;
+  const fetchInventory = useCallback(async () => {
+    setIsRefreshing(true);
+    setInventoryError('');
+    setCurrentPage(1);
+
+    try {
+      const response = await AssetService.getAssets({ page: 1, limit: 1000 });
+      const items = response.data || [];
+      setAllAssets(items);
+      setOverallStats(
+        response.stats || calculateFallbackStats(items, response.pagination?.total)
+      );
+    } catch (error) {
+      setInventoryError(error.message);
+    } finally {
+      setInitialLoading(false);
+      setIsRefreshing(false);
     }
-    const timer = setTimeout(() => fetchInventory(1), 250);
-    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (hasStartedInitialFetchRef.current) return;
+    hasStartedInitialFetchRef.current = true;
+    fetchInventory();
   }, [fetchInventory]);
+
+  const handlePageChange = (nextPage) => {
+    setCurrentPage(Math.max(1, Math.min(nextPage, pageCount)));
+  };
 
   const handleLimitChange = (newLimit) => {
     const parsed = Number(newLimit);
+    if (!ROWS_PER_PAGE.includes(parsed)) {
+      setActionError('Choose 10, 20, or 50 rows per page.');
+      return;
+    }
+
+    setActionError('');
+    setCurrentPage(1);
     setLimit(parsed);
-    localStorage.setItem('it_inventory_table_limit', String(parsed));
+    try {
+      localStorage.setItem('it_inventory_table_limit', String(parsed));
+    } catch {
+      setActionError('Could not save your rows-per-page preference in this browser.');
+    }
+    tableContainerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const resetFilteredList = () => {
+    setCurrentPage(1);
+    setIsAiFiltered(false);
+    setActiveAiQuery('');
+  };
+
+  const handleSearchChange = (value) => {
+    resetFilteredList();
+    setSearch(value);
+  };
+
+  const handleDeptChange = (value) => {
+    resetFilteredList();
+    setDept(value);
+  };
+
+  const handleTypeChange = (value) => {
+    resetFilteredList();
+    setType(value);
   };
 
   const handleAiSearch = async (e, customPrompt = null) => {
@@ -237,9 +443,8 @@ export default function DashboardPage() {
     try {
       const res = await AssetService.aiSearch(queryText);
       const items = res.data || [];
-      const pag = res.pagination || { page: 1, pages: 1, total: items.length };
-      setAssets(items);
-      setPagination(pag);
+      setAiAssets(items);
+      setCurrentPage(1);
       setIsAiFiltered(true);
       setActiveAiQuery(queryText.trim());
     } catch (err) {
@@ -250,11 +455,6 @@ export default function DashboardPage() {
   };
 
   const clearAllFilters = () => {
-    setInventoryError('');
-    if (search || dept || type) {
-      skipNextEffectRef.current = true;
-    }
-
     setAiPrompt('');
     setActiveAiQuery('');
     setIsAiFiltered(false);
@@ -262,28 +462,10 @@ export default function DashboardPage() {
     setSearch('');
     setDept('');
     setType('');
-
-    if (overallCacheRef.current && overallCacheRef.current.limit === limit) {
-      setAssets(overallCacheRef.current.assets);
-      setPagination(overallCacheRef.current.pagination);
-    } else {
-      fetchInventory(1, { search: '', dept: '', type: '', limit });
-    }
+    setCurrentPage(1);
   };
 
-  const getRowsToExport = async () => {
-    if (!isAiFiltered && pagination.total > assets.length) {
-      const fullRes = await AssetService.getAssets({
-        page: 1,
-        limit: 1000,
-        search,
-        dept,
-        type,
-      });
-      return fullRes.data || assets;
-    }
-    return assets;
-  };
+  const getRowsToExport = () => (isAiFiltered ? aiAssets : filteredAssets);
 
   const handleExportExcel = async () => {
     try {
@@ -308,7 +490,7 @@ export default function DashboardPage() {
     }
   };
 
-  const handleCopySerial = async (documentId, serial) => {
+  const handleCopySerial = useCallback(async (documentId, serial) => {
     if (!serial) return;
     try {
       setActionError('');
@@ -318,7 +500,7 @@ export default function DashboardPage() {
     } catch {
       setActionError('Failed to copy serial number. Check clipboard permissions and try again.');
     }
-  };
+  }, []);
 
   const formatCurrency = (val) =>
     `RM ${Number(val || 0).toLocaleString('en-MY', {
@@ -526,9 +708,9 @@ export default function DashboardPage() {
           dept={dept}
           search={search}
           type={type}
-          onDepartmentSelect={setDept}
-          onBrandSelect={setSearch}
-          onTypeSelect={setType}
+          onDepartmentSelect={handleDeptChange}
+          onBrandSelect={handleSearchChange}
+          onTypeSelect={handleTypeChange}
           formatCurrency={formatCurrency}
         />
       )}
@@ -556,16 +738,16 @@ export default function DashboardPage() {
             type="text"
             placeholder="Quick keyword search (Press '/' to focus)..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => handleSearchChange(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Escape') setSearch('');
+              if (e.key === 'Escape') handleSearchChange('');
             }}
             className="w-full pl-4 pr-14 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white font-medium text-sm focus:ring-2 focus:ring-blue-500 outline-none"
           />
           {search ? (
             <button
               type="button"
-              onClick={() => setSearch('')}
+              onClick={() => handleSearchChange('')}
               title="Clear keyword search"
               aria-label="Clear keyword search"
               className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 font-bold text-sm px-1 cursor-pointer"
@@ -585,7 +767,7 @@ export default function DashboardPage() {
           <select
             id="department-filter"
             value={dept}
-            onChange={(e) => setDept(e.target.value)}
+            onChange={(e) => handleDeptChange(e.target.value)}
             aria-label="Filter by department"
             className="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white font-medium text-sm focus:ring-2 focus:ring-blue-500 outline-none"
           >
@@ -603,7 +785,7 @@ export default function DashboardPage() {
           <select
             id="asset-type-filter"
             value={type}
-            onChange={(e) => setType(e.target.value)}
+            onChange={(e) => handleTypeChange(e.target.value)}
             aria-label="Filter by asset type"
             className="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white font-medium text-sm focus:ring-2 focus:ring-blue-500 outline-none"
           >
@@ -643,7 +825,7 @@ export default function DashboardPage() {
               Keyword: &ldquo;{search.trim()}&rdquo;
               <button
                 type="button"
-                onClick={() => setSearch('')}
+                onClick={() => handleSearchChange('')}
                 className="hover:text-red-600 font-extrabold cursor-pointer"
                 title="Remove keyword filter"
               >
@@ -657,7 +839,7 @@ export default function DashboardPage() {
               Dept: {dept}
               <button
                 type="button"
-                onClick={() => setDept('')}
+                onClick={() => handleDeptChange('')}
                 className="hover:text-red-600 font-extrabold cursor-pointer"
                 title="Remove department filter"
               >
@@ -671,7 +853,7 @@ export default function DashboardPage() {
               Type: {type}
               <button
                 type="button"
-                onClick={() => setType('')}
+                onClick={() => handleTypeChange('')}
                 className="hover:text-red-600 font-extrabold cursor-pointer"
                 title="Remove type filter"
               >
@@ -736,7 +918,10 @@ export default function DashboardPage() {
       )}
 
       {/* Data Table */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
+      <div
+        ref={tableContainerRef}
+        className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800"
+      >
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1000px] table-fixed border-collapse text-left">
             <thead>
@@ -756,219 +941,115 @@ export default function DashboardPage() {
               className="divide-y divide-slate-200 text-sm text-slate-900 transition-none dark:divide-slate-700 dark:text-slate-100"
             >
               {initialLoading ? (
-                <tr>
-                  <td colSpan="8" className="px-5 py-8">
-                    <div className="space-y-4" role="status" aria-label="Loading assets">
-                      {Array.from({ length: 5 }, (_, rowIndex) => (
-                        <div key={rowIndex} className="flex items-center gap-4">
-                          <div className="loading-shimmer h-12 w-14 shrink-0 rounded-lg" />
-                          <div className="min-w-0 flex-1 space-y-2">
-                            <div className="loading-shimmer h-3 w-1/4 rounded" />
-                            <div className="loading-shimmer h-3 w-2/5 rounded opacity-70" />
-                          </div>
-                          <div className="loading-shimmer hidden h-3 w-1/6 rounded md:block" />
-                          <div className="loading-shimmer hidden h-3 w-1/6 rounded lg:block" />
-                        </div>
-                      ))}
-                      <span className="sr-only">Loading assets...</span>
-                    </div>
-                  </td>
-                </tr>
-              ) : inventoryError ? (
-                <tr>
-                  <td colSpan="8" className="py-12 px-4 text-center">
-                    <div className="mx-auto max-w-md space-y-3">
-                      <p className="text-base font-extrabold text-red-800 dark:text-red-300">
-                        Inventory could not be loaded
-                      </p>
-                      <p role="alert" className="text-sm text-slate-700 dark:text-slate-300">
-                        {inventoryError}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => fetchInventory(pagination.page || 1)}
-                        className="inline-flex items-center rounded-lg bg-blue-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-blue-700"
+                Array.from({ length: limit }, (_, rowIndex) => (
+                  <tr
+                    key={`loading-${rowIndex}`}
+                    className="h-28"
+                    style={{ height: TABLE_ROW_HEIGHT }}
+                  >
+                    <td colSpan="8" className="px-5 py-3.5">
+                      <div
+                        className="flex items-center gap-4"
+                        role={rowIndex === 0 ? 'status' : undefined}
+                        aria-label={rowIndex === 0 ? 'Loading assets' : undefined}
                       >
-                        Retry
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ) : assets.length === 0 ? (
-                /* Heuristic #9: Help Users Recognize, Diagnose, and Recover from Empty/Failed Searches */
-                <tr>
-                  <td colSpan="8" className="py-12 px-4 text-center">
-                    <div className="max-w-md mx-auto space-y-3">
-                      <p className="text-base font-extrabold text-slate-900 dark:text-white">
-                        No matching IT assets found
-                      </p>
-                      <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                        We couldn&apos;t find any records matching your current search criteria. Try broadening your terms or reset the active filters below.
-                      </p>
-                      {hasActiveFilter && (
+                        <div className="loading-shimmer h-12 w-14 shrink-0 rounded-lg" />
+                        <div className="min-w-0 flex-1 space-y-2">
+                          <div className="loading-shimmer h-3 w-1/4 rounded" />
+                          <div className="loading-shimmer h-3 w-2/5 rounded opacity-70" />
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              ) : inventoryError ? (
+                <>
+                  <tr className="h-28" style={{ height: TABLE_ROW_HEIGHT }}>
+                    <td colSpan="8" className="px-4 py-5 text-center">
+                      <div className="mx-auto max-w-md space-y-3">
+                        <p className="text-base font-extrabold text-red-800 dark:text-red-300">
+                          Inventory could not be loaded
+                        </p>
+                        <p role="alert" className="text-sm text-slate-700 dark:text-slate-300">
+                          {inventoryError}
+                        </p>
                         <button
                           type="button"
-                          onClick={clearAllFilters}
-                          className="inline-flex items-center px-4 py-2 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white transition cursor-pointer shadow-xs"
+                          onClick={fetchInventory}
+                          className="inline-flex items-center rounded-lg bg-blue-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-blue-700"
                         >
-                          Reset All Filters & Show All Assets
+                          Retry
                         </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                assets.map((asset) => {
-                  const serial = asset.core_details?.serial;
-                  const isCopied = copiedId === asset.documentId;
-
-                  return (
+                      </div>
+                    </td>
+                  </tr>
+                  {Array.from({ length: Math.max(0, limit - 1) }, (_, rowIndex) => (
                     <tr
-                      key={asset.documentId}
-                      className="h-28 hover:bg-blue-50/50 dark:hover:bg-slate-700/40 transition"
+                      key={`error-placeholder-${rowIndex}`}
+                      aria-hidden="true"
+                      className="h-28"
+                      style={{ height: TABLE_ROW_HEIGHT }}
                     >
-                      <td className="py-3.5 px-4">
-                        <Link
-                          href={`/assets/${encodeURIComponent(asset.documentId)}`}
-                          aria-label={`View photos for ${asset.core_details?.asset_no || 'asset'}`}
-                        >
-                          <PhotoGrid
-                            photos={asset.photos || []}
-                            variant="list"
-                            legacyImageId={asset.imageId}
-                            documentId={asset.documentId}
-                            altPrefix={`${asset.core_details?.manufacturer || 'Asset'} ${asset.core_details?.model || ''}`}
-                          />
-                        </Link>
-                      </td>
-                      <td className="py-3.5 px-4 font-bold text-blue-700 dark:text-blue-400">
-                        <Link
-                          href={`/assets/${encodeURIComponent(asset.documentId)}`}
-                          className="block truncate hover:underline"
-                          title={asset.core_details?.asset_no || 'No asset number'}
-                        >
-                          {asset.core_details?.asset_no || 'No asset number'}
-                        </Link>
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <div
-                          className="truncate font-bold text-slate-900 dark:text-white"
-                          title={`${asset.core_details?.manufacturer || ''} ${asset.core_details?.model || ''}`.trim()}
-                        >
-                          {asset.core_details?.manufacturer} {asset.core_details?.model}
-                        </div>
-                        <div
-                          className="truncate text-xs font-semibold text-slate-700 dark:text-slate-300"
-                          title={asset.core_details?.type || ''}
-                        >
-                          {asset.core_details?.type}
-                        </div>
-                      </td>
-                      <td className="py-3.5 px-4 font-mono text-xs font-bold text-slate-900 dark:text-slate-200">
-                        {serial ? (
-                          <div className="flex min-w-0 items-center gap-1.5 whitespace-nowrap">
-                            <span className="truncate" title={serial}>
-                              {serial}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => handleCopySerial(asset.documentId, serial)}
-                              title={isCopied ? 'Copied!' : 'Copy Serial Number'}
-                              aria-label="Copy Serial Number"
-                              className={`p-1.5 rounded-md border transition cursor-pointer ${
-                                isCopied
-                                  ? 'bg-emerald-100 text-emerald-700 border-emerald-300 dark:bg-emerald-900/50 dark:text-emerald-300 dark:border-emerald-700'
-                                  : 'bg-slate-100 text-slate-600 border-slate-300 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-300 dark:bg-slate-700 dark:text-slate-300 dark:border-slate-600 dark:hover:bg-slate-600'
-                              } shrink-0`}
-                            >
-                              {isCopied ? (
-                                <svg
-                                  xmlns="http://www.w3.org/2000/svg"
-                                  className="h-3.5 w-3.5"
-                                  viewBox="0 0 24 24"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="2.5"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                >
-                                  <polyline points="20 6 9 17 4 12" />
-                                </svg>
-                              ) : (
-                                <svg
-                                  xmlns="http://www.w3.org/2000/svg"
-                                  className="h-3.5 w-3.5"
-                                  viewBox="0 0 24 24"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="2"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                >
-                                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                                </svg>
-                              )}
-                            </button>
-                          </div>
-                        ) : (
-                          '-'
-                        )}
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <div
-                          className="truncate font-bold text-slate-900 dark:text-white"
-                          title={asset.assignment?.user || 'Unassigned'}
-                        >
-                          {asset.assignment?.user || 'Unassigned'}
-                        </div>
-                        <div
-                          className="truncate text-xs font-semibold text-slate-700 dark:text-slate-300"
-                          title={asset.assignment?.location || ''}
-                        >
-                          {asset.assignment?.location}
-                        </div>
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <span
-                          className="inline-flex max-w-full truncate items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-bold text-blue-900 dark:bg-slate-700 dark:text-slate-100"
-                          title={asset.assignment?.dept || 'N/A'}
-                        >
-                          {asset.assignment?.dept || 'N/A'}
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-4 text-xs">
-                        <div
-                          className="truncate font-bold text-slate-900 dark:text-white"
-                          title={asset.software?.os?.name || 'No OS'}
-                        >
-                          {asset.software?.os?.name || 'No OS'}
-                        </div>
-                        <div
-                          className="truncate font-semibold text-slate-700 dark:text-slate-300"
-                          title={`${asset.hardware?.processor || '-'} / ${asset.hardware?.ram || '-'}`}
-                        >
-                          {asset.hardware?.processor || '-'} / {asset.hardware?.ram || '-'}
-                        </div>
-                      </td>
-                      <td className="whitespace-nowrap py-3.5 px-4 text-right space-x-3">
-                        <Link
-                          href={`/assets/${encodeURIComponent(asset.documentId)}`}
-                          className="text-blue-700 dark:text-blue-400 hover:underline text-xs font-bold"
-                          aria-label={`View asset ${asset.core_details?.asset_no || asset.documentId}`}
-                        >
-                          View
-                        </Link>
-                        <Link
-                          href={`/assets/${encodeURIComponent(asset.documentId)}/edit`}
-                          className="text-slate-800 dark:text-slate-200 hover:underline text-xs font-bold"
-                        >
-                          Edit
-                        </Link>
-                      </td>
+                      <td colSpan="8" className="p-0" />
                     </tr>
-                  );
-                })
+                  ))}
+                </>
+              ) : assets.length === 0 ? (
+                <>
+                  <tr className="h-28" style={{ height: TABLE_ROW_HEIGHT }}>
+                    <td colSpan="8" className="py-8 px-4 text-center">
+                      <div className="mx-auto max-w-md space-y-3">
+                        <p className="text-base font-extrabold text-slate-900 dark:text-white">
+                          No matching IT assets found
+                        </p>
+                        <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
+                          We couldn&apos;t find any records matching your current search criteria.
+                          Try broadening your terms or reset the active filters below.
+                        </p>
+                        {hasActiveFilter && (
+                          <button
+                            type="button"
+                            onClick={clearAllFilters}
+                            className="inline-flex items-center rounded-lg bg-blue-600 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-blue-700"
+                          >
+                            Reset All Filters &amp; Show All Assets
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                  {Array.from({ length: Math.max(0, limit - 1) }, (_, rowIndex) => (
+                    <tr
+                      key={`empty-placeholder-${rowIndex}`}
+                      aria-hidden="true"
+                      className="h-28"
+                      style={{ height: TABLE_ROW_HEIGHT }}
+                    >
+                      <td colSpan="8" className="p-0" />
+                    </tr>
+                  ))}
+                </>
+              ) : (
+                <>
+                  {assets.map((asset) => (
+                    <AssetTableRow
+                      key={String(asset._id || asset.documentId)}
+                      asset={asset}
+                      isCopied={copiedId === asset.documentId}
+                      onCopy={handleCopySerial}
+                    />
+                  ))}
+                  {Array.from({ length: Math.max(0, limit - assets.length) }, (_, rowIndex) => (
+                    <tr
+                      key={`page-placeholder-${rowIndex}`}
+                      aria-hidden="true"
+                      className="h-28"
+                      style={{ height: TABLE_ROW_HEIGHT }}
+                    >
+                      <td colSpan="8" className="p-0" />
+                    </tr>
+                  ))}
+                </>
               )}
             </tbody>
           </table>
@@ -982,15 +1063,15 @@ export default function DashboardPage() {
           <div className="space-x-2">
             <button
               disabled={pagination.page <= 1}
-              onClick={() => fetchInventory(pagination.page - 1)}
-              className="px-3 py-1.5 rounded-md border border-slate-400 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white font-bold disabled:opacity-40 hover:bg-slate-200 transition"
+              onClick={() => handlePageChange(pagination.page - 1)}
+              className="px-3 py-1.5 rounded-md border border-slate-400 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white font-bold disabled:opacity-40 hover:bg-slate-200 transition-colors"
             >
               Previous
             </button>
             <button
               disabled={pagination.page >= pagination.pages}
-              onClick={() => fetchInventory(pagination.page + 1)}
-              className="px-3 py-1.5 rounded-md border border-slate-400 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white font-bold disabled:opacity-40 hover:bg-slate-200 transition"
+              onClick={() => handlePageChange(pagination.page + 1)}
+              className="px-3 py-1.5 rounded-md border border-slate-400 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white font-bold disabled:opacity-40 hover:bg-slate-200 transition-colors"
             >
               Next
             </button>

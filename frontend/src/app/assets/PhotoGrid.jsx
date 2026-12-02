@@ -47,6 +47,7 @@ export default function PhotoGrid({
           height={80}
           sizes="96px"
           loading="lazy"
+          decoding="async"
           className="h-20 w-24 rounded-md border border-slate-300 bg-slate-50 object-cover dark:border-slate-600 dark:bg-slate-900"
         />
       );
@@ -88,6 +89,7 @@ export default function PhotoGrid({
         height={80}
         sizes="96px"
         loading="lazy"
+        decoding="async"
         className="h-20 w-24 rounded-md border border-slate-300 bg-slate-50 object-cover dark:border-slate-600 dark:bg-slate-900"
       />
     );
