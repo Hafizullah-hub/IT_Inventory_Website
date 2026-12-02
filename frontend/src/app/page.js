@@ -738,17 +738,17 @@ export default function DashboardPage() {
       {/* Data Table */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[900px] border-collapse text-left">
+          <table className="w-full min-w-[1000px] table-fixed border-collapse text-left">
             <thead>
               <tr className="bg-slate-200/70 dark:bg-slate-700 border-b border-slate-300 dark:border-slate-600 text-xs uppercase text-slate-900 dark:text-slate-100 font-bold tracking-wider">
-                <th className="py-3.5 px-4">Photo</th>
-                <th className="py-3.5 px-4">Asset No</th>
-                <th className="py-3.5 px-4">Type & Model</th>
-                <th className="py-3.5 px-4">Serial No</th>
-                <th className="py-3.5 px-4">Assigned User</th>
-                <th className="py-3.5 px-4">Department</th>
-                <th className="py-3.5 px-4">OS / Hardware</th>
-                <th className="py-3.5 px-4 text-right">Actions</th>
+                <th className="w-[13%] py-3.5 px-4">Photo</th>
+                <th className="w-[12%] py-3.5 px-4">Asset No</th>
+                <th className="w-[14%] py-3.5 px-4">Type & Model</th>
+                <th className="w-[14%] py-3.5 px-4">Serial No</th>
+                <th className="w-[16%] py-3.5 px-4">Assigned User</th>
+                <th className="w-[10%] py-3.5 px-4">Department</th>
+                <th className="w-[11%] py-3.5 px-4">OS / Hardware</th>
+                <th className="w-[10%] py-3.5 px-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody
